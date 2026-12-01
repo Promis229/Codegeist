@@ -253,13 +253,13 @@ export default async function intelligenceRoutes(app) {
     return { text: r.text, findings: r.findings.map((f) => ({ kind: f.kind, token: f.token })) };
   });
 
-  app.post('/intel/pii/reveal', { preHandler: app.guard('admin'), config: { rateLimit: { max: env.strictRate * 2, timeWindow: '1 minute' } } }, async (req) => {
+  app.post('/intel/pii/reveal', { preHandler: app.guard('admin'), config: { rateLimit: { distributed: true, max: env.strictRate * 2, timeWindow: '1 minute' } } }, async (req) => {
     const { token, reason } = z.object({ token: z.string().max(80), reason: z.string().trim().min(8).max(300) }).parse(req.body);
     const row = await one('SELECT kind, value_enc, ticket_id FROM pii_vault WHERE org_id=$1 AND token=$2', [req.auth.orgId, token]);
     if (!row) throw notFound('Jeton inconnu');
     // Toute revelation est inscrite dans le journal infalsifiable, avec la justification.
     await audit(req.auth.orgId, req.auth.userId, 'pii.revealed', 'ticket', row.ticket_id, { token, kind: row.kind, reason });
-    return { kind: row.kind, value: decrypt(row.value_enc) };
+    return { kind: row.kind, value: decrypt(row.value_enc, 'pii') };
   });
 
   // ======================================================================

@@ -1,4 +1,4 @@
-import { tx, many } from '../db/pool.js';
+import { tx, many, one } from '../db/pool.js';
 import { chainHash } from './crypto.js';
 
 /**
@@ -22,6 +22,30 @@ export async function audit(orgId, actor, action, entity = null, entityId = null
     );
     return hash;
   });
+}
+
+/** Point d'ancrage : { count, head }. A stocker HORS de notre base (Forge storage chez Atlassian) pour prouver l'historique. */
+export async function auditAnchor(orgId) {
+  const row = await one(
+    `SELECT count(*)::int AS count, (SELECT hash FROM audit_log WHERE org_id IS NOT DISTINCT FROM $1 ORDER BY id DESC LIMIT 1) AS head
+       FROM audit_log WHERE org_id IS NOT DISTINCT FROM $1`,
+    [orgId ?? null],
+  );
+  return { count: row.count, head: row.head, at: new Date().toISOString() };
+}
+
+/**
+ * Verifie qu'un ancrage passe est TOUJOURS un prefixe de l'historique actuel : la ligne n° `count` porte encore le hash `head`.
+ * Une reecriture de l'historique (meme avec une chaine recalculee proprement) change ce hash et est detectee ici.
+ */
+export async function attestAnchor(orgId, { count, head }) {
+  if (!count) return { consistent: true, anchored: 0, currentCount: (await auditAnchor(orgId)).count, chainValid: true };
+  const row = await one(
+    'SELECT hash FROM audit_log WHERE org_id IS NOT DISTINCT FROM $1 ORDER BY id OFFSET $2 LIMIT 1',
+    [orgId ?? null, count - 1],
+  );
+  const chain = await verifyAuditChain(orgId);
+  return { consistent: row?.hash === head, anchored: count, currentCount: chain.checked, chainValid: chain.valid };
 }
 
 /** Recalcule toute la chaine d'une organisation. Renvoie { valid, checked, brokenAt }. */

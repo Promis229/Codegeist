@@ -2,6 +2,7 @@ import analyticsRoutes from './analytics.js';
 import chatRoutes from './chat.js';
 import coreRoutes from './core.js';
 import forgeRoutes from './forge.js';
+import integrationRoutes from './integrations.js';
 import intelligenceRoutes from './intelligence.js';
 import intelligence2Routes from './intelligence2.js';
 import intelligence3Routes from './intelligence3.js';
@@ -19,6 +20,7 @@ export async function domainRoutes(api) {
   await api.register(profileRoutes);
   await api.register(rulesRoutes);
   await api.register(webhookRoutes);
+  await api.register(integrationRoutes);
   await api.register(analyticsRoutes);
   await api.register(intelligenceRoutes);
   await api.register(intelligence2Routes);

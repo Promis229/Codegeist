@@ -1,4 +1,5 @@
 import api, { fetch, route } from '@forge/api';
+import { kvs } from '@forge/kvs';
 
 /**
  * Fonctions Forge : actions de l'agent Rovo, declencheurs d'evenements et synchronisation Confluence.
@@ -123,6 +124,26 @@ export async function onIssueCommented(event) {
       internal: c.jsdPublic === false,
     },
   });
+}
+
+// ---------------------------------------------------------------- Ancrage externe du journal d'audit
+/**
+ * Toutes les heures : (1) verifie que l'ancrage precedent est toujours un prefixe de l'historique du backend, (2) range
+ * l'ancrage courant dans Forge storage (chez Atlassian, hors de notre base). Une reecriture de l'historique, meme avec une
+ * chaine de hachage recalculee proprement, est detectee ici. En cas d'ecart, l'ancrage de reference est CONSERVE (preuve).
+ */
+export async function anchorAudit() {
+  const previous = await kvs.get('audit-anchor');
+  if (previous) {
+    const r = await kairos('/forge/audit/attest', { method: 'POST', body: { count: previous.count, head: previous.head } });
+    if (!r.consistent || !r.chainValid) {
+      await kvs.set('audit-alert', { at: new Date().toISOString(), anchored: previous, result: r });
+      console.error('[kairos] ALERTE INTEGRITE : le journal d\'audit ne correspond plus a l\'ancrage externe', JSON.stringify(r));
+      return;
+    }
+  }
+  const current = await kairos('/forge/audit/anchor');
+  if (current.head) await kvs.set('audit-anchor', { count: current.count, head: current.head, at: current.at });
 }
 
 // ---------------------------------------------------------------- Confluence -> base de connaissances

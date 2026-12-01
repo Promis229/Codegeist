@@ -14,7 +14,7 @@ import { revokeFamilyByToken, rotateRefresh, signAccess, signPurpose, verifyPurp
 
 const MAX_FAILS = 5;
 const LOCK_MINUTES = 15;
-const strict = { config: { rateLimit: { max: env.strictRate, timeWindow: '1 minute' } } };
+const strict = { config: { rateLimit: { distributed: true, max: env.strictRate, timeWindow: '1 minute' } } };
 const meta = (req) => ({ ip: req.ip, userAgent: req.headers['user-agent'] });
 
 const emailSchema = z.string().trim().toLowerCase().email().max(254);
@@ -122,7 +122,7 @@ export default async function authRoutes(app) {
     const user = await one('SELECT * FROM users WHERE id=$1', [uid]);
     if (!user?.totp_enabled) throw unauthorized();
     let ok = false;
-    if (code) ok = verifyTotp(decrypt(user.totp_secret_enc), code);
+    if (code) ok = verifyTotp(decrypt(user.totp_secret_enc, "totp"), code);
     else if (recoveryCode) {
       const h = sha256(recoveryCode.trim().toLowerCase());
       const used = await one('UPDATE recovery_codes SET used_at=now() WHERE user_id=$1 AND code_hash=$2 AND used_at IS NULL RETURNING id', [uid, h]);
@@ -236,7 +236,7 @@ export default async function authRoutes(app) {
     const user = await one('SELECT email, totp_enabled FROM users WHERE id=$1', [req.auth.userId]);
     if (user.totp_enabled) throw new AppError(400, 'mfa_already_enabled', '2FA deja active');
     const secret = newTotpSecret();
-    await query('UPDATE users SET totp_secret_enc=$2 WHERE id=$1', [req.auth.userId, encrypt(secret)]);
+    await query('UPDATE users SET totp_secret_enc=$2 WHERE id=$1', [req.auth.userId, encrypt(secret, "totp")]);
     const uri = `otpauth://totp/Kairos:${encodeURIComponent(user.email)}?secret=${secret}&issuer=Kairos&digits=6&period=30`;
     return { secret, otpauthUri: uri };
   });
@@ -244,7 +244,7 @@ export default async function authRoutes(app) {
   app.post('/auth/2fa/enable', { ...strict, preHandler: app.guard('viewer') }, async (req) => {
     const { code } = z.object({ code: z.string() }).parse(req.body);
     const user = await one('SELECT totp_secret_enc FROM users WHERE id=$1', [req.auth.userId]);
-    if (!user.totp_secret_enc || !verifyTotp(decrypt(user.totp_secret_enc), code)) throw new AppError(400, 'invalid_code', 'Code invalide');
+    if (!user.totp_secret_enc || !verifyTotp(decrypt(user.totp_secret_enc, "totp"), code)) throw new AppError(400, 'invalid_code', 'Code invalide');
     const codes = newRecoveryCodes();
     await tx(async (db) => {
       await db.query('UPDATE users SET totp_enabled=true WHERE id=$1', [req.auth.userId]);
@@ -259,7 +259,7 @@ export default async function authRoutes(app) {
     const { code, password } = z.object({ code: z.string(), password: z.string().optional() }).parse(req.body);
     const user = await one('SELECT * FROM users WHERE id=$1', [req.auth.userId]);
     if (user.password_hash && !(await verifyPassword(user.password_hash, password ?? ''))) throw new AppError(401, 'wrong_password', 'Mot de passe incorrect');
-    if (!user.totp_enabled || !verifyTotp(decrypt(user.totp_secret_enc), code)) throw new AppError(400, 'invalid_code', 'Code invalide');
+    if (!user.totp_enabled || !verifyTotp(decrypt(user.totp_secret_enc, "totp"), code)) throw new AppError(400, 'invalid_code', 'Code invalide');
     await query('UPDATE users SET totp_enabled=false, totp_secret_enc=NULL WHERE id=$1', [req.auth.userId]);
     await query('DELETE FROM recovery_codes WHERE user_id=$1', [req.auth.userId]);
     await audit(req.auth.orgId, req.auth.userId, 'auth.2fa_disabled', 'user', req.auth.userId);

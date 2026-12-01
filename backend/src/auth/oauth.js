@@ -56,7 +56,7 @@ export default async function oauthRoutes(app) {
     demo: env.demoLogin,
   }));
 
-  app.get('/auth/oauth/:provider/start', { config: { rateLimit: { max: env.strictRate * 2, timeWindow: '1 minute' } } }, async (req, reply) => {
+  app.get('/auth/oauth/:provider/start', { config: { rateLimit: { distributed: true, max: env.strictRate * 2, timeWindow: '1 minute' } } }, async (req, reply) => {
     const { provider } = z.object({ provider: z.enum(['google', 'github']) }).parse(req.params);
     const { redirect } = z.object({ redirect: z.string().optional() }).parse(req.query);
     const p = PROVIDERS[provider];
@@ -77,7 +77,7 @@ export default async function oauthRoutes(app) {
 
   // Le navigateur arrive ici depuis le fournisseur : en cas d'echec (acces refuse, email non verifie, etat invalide…) on
   // le renvoie vers l'APPLICATION avec un code d'erreur dans le fragment, jamais vers une page JSON brute.
-  app.get('/auth/oauth/:provider/callback', { config: { rateLimit: { max: env.strictRate * 2, timeWindow: '1 minute' } } }, async (req, reply) => {
+  app.get('/auth/oauth/:provider/callback', { config: { rateLimit: { distributed: true, max: env.strictRate * 2, timeWindow: '1 minute' } } }, async (req, reply) => {
     const back = (code, redirect = ALLOWED_REDIRECTS()[0]) => reply.redirect(`${redirect}#${new URLSearchParams({ error: code })}`);
     const parsedProvider = z.enum(['google', 'github']).safeParse(req.params.provider);
     if (!parsedProvider.success) return back('oauth_refused');

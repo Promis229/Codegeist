@@ -6,7 +6,9 @@ import swagger from '@fastify/swagger';
 import swaggerUi from '@fastify/swagger-ui';
 import { env } from './config/env.js';
 import { pool } from './db/pool.js';
+import { tenantStore } from './db/tenant.js';
 import { errorHandler } from './lib/errors.js';
+import { PgRateStore } from './lib/ratelimit-store.js';
 import authPlugin from './auth/plugin.js';
 import authRoutes from './auth/routes.js';
 import oauthRoutes from './auth/oauth.js';
@@ -35,7 +37,8 @@ export async function buildApp({ logger = !env.isTest } = {}) {
     allowedHeaders: ['Authorization', 'Content-Type', 'X-Lang'],
     maxAge: 600,
   });
-  await app.register(rateLimit, { global: true, max: env.isTest ? 10_000 : 300, timeWindow: '1 minute' });
+  // Limite globale en memoire ; les routes sensibles (`distributed: true`) comptent dans PostgreSQL, partage entre instances.
+  await app.register(rateLimit, { global: true, max: env.isTest ? 10_000 : 300, timeWindow: '1 minute', store: PgRateStore });
 
   if (!env.isProd) {
     await app.register(swagger, {
@@ -48,7 +51,23 @@ export async function buildApp({ logger = !env.isTest } = {}) {
     await app.register(swaggerUi, { routePrefix: '/docs' });
   }
 
+  // Un contexte d'organisation par requete HTTP (rempli apres authentification) : voir db/tenant.js.
+  app.addHook('onRequest', (req, reply, done) => tenantStore.run({ orgId: null }, done));
   await app.register(authPlugin);
+
+  // Les API n'ont besoin d'aucune fonctionnalite du navigateur : on les coupe toutes (defense en profondeur).
+  app.addHook('onSend', async (req, reply) => {
+    reply.header('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()');
+  });
+
+  // RFC 9116 : ou signaler une vulnerabilite.
+  app.get('/.well-known/security.txt', async (req, reply) => reply.type('text/plain; charset=utf-8').send([
+    'Contact: https://github.com/Promis229/Codegeist/security/advisories/new',
+    'Expires: 2027-12-01T00:00:00.000Z',
+    'Preferred-Languages: en, fr',
+    'Policy: https://github.com/Promis229/Codegeist/blob/main/SECURITY.md',
+    '',
+  ].join('\n')));
 
   app.get('/health', async () => ({ status: 'ok' }));
   app.get('/ready', async (req, reply) => {

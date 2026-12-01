@@ -1,5 +1,7 @@
 import { z } from 'zod';
-import { many, one } from '../db/pool.js';
+import { many, one, query } from '../db/pool.js';
+import { audit, auditAnchor, attestAnchor, verifyAuditChain } from '../lib/audit.js';
+import { currentKeyId } from '../lib/crypto.js';
 import { frustration, jaccard, minhash, minhashSimilarity, sentiment, trigrams } from '../lib/text.js';
 import { searchKb } from './core.js';
 import { createTicket, addComment } from './tickets.js';
@@ -51,6 +53,49 @@ export default async function forgeRoutes(app) {
     if (!t) { reply.code(404); return { error: 'not_found', message: 'Issue non synchronisee' }; }
     reply.code(201);
     return addComment(req.auth.orgId, t.id, { body: b.body, internal: b.internal, authorIsCustomer: b.fromCustomer });
+  });
+
+  // Ancrage externe du journal d'audit. La fonction planifiee Forge lit l'ancrage courant, le range dans Forge storage
+  // (chez Atlassian, hors de notre base), puis a chaque passage demande de verifier que l'ancrage precedent est toujours
+  // un prefixe de l'historique. Si quelqu'un reecrit le journal, meme en recalculant la chaine, l'ecart est detecte.
+  app.get('/forge/audit/anchor', g, async (req) => auditAnchor(req.auth.orgId));
+  app.post('/forge/audit/attest', g, async (req) => {
+    const b = z.object({ count: z.number().int().min(0).max(100_000_000), head: z.string().regex(/^[0-9a-f]{64}$/).nullable() }).parse(req.body);
+    const r = await attestAnchor(req.auth.orgId, b);
+    if (!r.consistent || !r.chainValid) await audit(req.auth.orgId, null, 'audit.anchor_mismatch', 'audit', null, { anchored: b.count, chainValid: r.chainValid });
+    // Dernier resultat memorise pour l'ecran d'integrite de Jira (pas une ecriture d'audit : ce serait une ligne par heure).
+    await query(
+      `UPDATE orgs SET settings = jsonb_set(settings, '{integrity}', $2::jsonb) WHERE id=$1`,
+      [req.auth.orgId, JSON.stringify({ checkedAt: new Date().toISOString(), anchoredCount: r.anchored, consistent: r.consistent, chainValid: r.chainValid })],
+    );
+    return r;
+  });
+  // Etat d'integrite pour l'affichage (Jira) : verification de la chaine EN DIRECT + dernier controle de l'ancrage externe.
+  app.get('/forge/audit/status', g, async (req) => {
+    const [chain, anchor, org] = await Promise.all([verifyAuditChain(req.auth.orgId), auditAnchor(req.auth.orgId), one('SELECT settings FROM orgs WHERE id=$1', [req.auth.orgId])]);
+    return { chainValid: chain.valid, entries: chain.checked, head: anchor.head, lastAnchorCheck: org?.settings?.integrity ?? null, encryption: { keyId: currentKeyId() } };
+  });
+
+  // Confluence : combien de demandes ont utilise cette page, et est-elle encore fiable ? (ferme la boucle Confluence -> tickets -> Confluence)
+  app.get('/forge/kb/usage', g, async (req) => {
+    const { sourceId } = z.object({ sourceId: z.string().max(60) }).parse(req.query);
+    const a = await one(`SELECT id, title, views, helpful, unhelpful, last_verified_at FROM kb_articles WHERE org_id=$1 AND source='confluence' AND source_id=$2`, [req.auth.orgId, sourceId]);
+    if (!a) return { tracked: false };
+    const u = await one(
+      `SELECT count(DISTINCT l.ticket_id) FILTER (WHERE l.relation IN ('cited','used'))::int AS used,
+              count(DISTINCT l.ticket_id) FILTER (WHERE l.relation='suggested')::int AS suggested,
+              count(DISTINCT l.ticket_id) FILTER (WHERE l.relation IN ('cited','used') AND t.created_at > now() - interval '30 days')::int AS used30
+         FROM ticket_kb_links l JOIN tickets t ON t.id = l.ticket_id WHERE l.article_id=$1 AND t.org_id=$2`,
+      [a.id, req.auth.orgId],
+    );
+    const votes = a.helpful + a.unhelpful;
+    const verifiedDays = a.last_verified_at ? Math.floor((Date.now() - new Date(a.last_verified_at)) / 86_400_000) : null;
+    return {
+      tracked: true, usedInTickets: u.used, suggestedInTickets: u.suggested, usedLast30Days: u.used30,
+      helpfulRate: votes >= 3 ? Number((a.helpful / votes).toFixed(2)) : null, votes, verifiedDaysAgo: verifiedDays,
+      // Une page tres utilisee mais peu utile, ou non verifiee depuis longtemps : a relire en priorite.
+      needsReview: (votes >= 3 && a.helpful / votes < 0.5) || (u.used30 >= 3 && (verifiedDays ?? 999) > 90),
+    };
   });
 
   // Synchronisation de pages Confluence vers la base de connaissances (upsert par source_id).

@@ -20,13 +20,18 @@ export async function signAccess({ userId, orgId, role }) {
     .sign(key);
 }
 
+const previousKey = env.jwtSecretPrevious ? new TextEncoder().encode(env.jwtSecretPrevious) : null;
+
 export async function verifyAccess(token) {
-  try {
-    const { payload } = await jwtVerify(token, key, { issuer: ISS, audience: 'kairos-api', algorithms: ['HS256'] });
-    return { userId: payload.sub, orgId: payload.org, role: payload.role };
-  } catch {
-    throw unauthorized('Jeton invalide ou expire');
+  const opts = { issuer: ISS, audience: 'kairos-api', algorithms: ['HS256'] };
+  // Rotation du secret sans deconnecter personne : on signe avec le nouveau, on accepte encore l'ancien le temps de l'expiration.
+  for (const k of previousKey ? [key, previousKey] : [key]) {
+    try {
+      const { payload } = await jwtVerify(token, k, opts);
+      return { userId: payload.sub, orgId: payload.org, role: payload.role };
+    } catch { /* essaie la cle suivante */ }
   }
+  throw unauthorized('Jeton invalide ou expire');
 }
 
 /** Emet un refresh token opaque (stocke hache). Une "famille" regroupe toute la chaine de rotation. */

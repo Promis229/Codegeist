@@ -30,7 +30,7 @@ export default async function mlRoutes(app) {
   const agent = { preHandler: app.guard('agent') };
 
   // ---------------------------------------------------------------- export d'entrainement
-  app.get('/ml/export', { preHandler: app.guard('admin'), config: { rateLimit: { max: Math.max(3, Math.floor(env.strictRate / 2)), timeWindow: '1 minute' } } }, async (req) => {
+  app.get('/ml/export', { preHandler: app.guard('admin'), config: { rateLimit: { distributed: true, max: Math.max(3, Math.floor(env.strictRate / 2)), timeWindow: '1 minute' } } }, async (req) => {
     const { limit } = z.object({ limit: z.coerce.number().int().min(10).max(20000).default(5000) }).parse(req.query);
     const tickets = await many(
       `SELECT t.id, t.key, t.title, t.body, t.lang, t.component, t.priority, t.channel, t.status, t.created_at, t.frustration, t.sentiment, t.reopened_count, c.tier,

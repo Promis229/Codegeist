@@ -48,7 +48,7 @@ async function vaultTokenizer(db, orgId, ticketId) {
     for (const p of pending) {
       await db.query(
         'INSERT INTO pii_vault(org_id, token, ticket_id, kind, value_enc) VALUES ($1,$2,$3,$4,$5) ON CONFLICT DO NOTHING',
-        [orgId, p.token, ticketId, p.kind, encrypt(p.value)],
+        [orgId, p.token, ticketId, p.kind, encrypt(p.value, 'pii')],
       );
     }
   };
