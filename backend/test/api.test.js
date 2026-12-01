@@ -246,7 +246,15 @@ describe('Tickets, PII et audit infalsifiable', () => {
     const ok = await call('GET', '/audit/verify', { token: s.accessToken });
     assert.equal(ok.body.valid, true);
     assert.ok(ok.body.checked >= 2);
-    await pool.query(`UPDATE audit_log SET actor='attaquant' WHERE id = (SELECT min(id) FROM audit_log WHERE org_id=$1)`, [(await call('GET', '/auth/me', { token: s.accessToken })).body.activeOrgId]);
+    const orgId = (await call('GET', '/auth/me', { token: s.accessToken })).body.activeOrgId;
+    // Le role applicatif ne peut plus modifier le journal (declencheur) : on simule un attaquant qui contourne la base.
+    await assert.rejects(pool.query(`UPDATE audit_log SET actor='attaquant' WHERE org_id=$1`, [orgId]), /ajout seul/);
+    const c = await pool.connect();
+    try {
+      await c.query('ALTER TABLE audit_log DISABLE TRIGGER audit_log_append_only');
+      await c.query(`UPDATE audit_log SET actor='attaquant' WHERE id = (SELECT min(id) FROM audit_log WHERE org_id=$1)`, [orgId]);
+      await c.query('ALTER TABLE audit_log ENABLE TRIGGER audit_log_append_only');
+    } finally { c.release(); }
     const broken = await call('GET', '/audit/verify', { token: s.accessToken });
     assert.equal(broken.body.valid, false);
     assert.ok(broken.body.brokenAt > 0);

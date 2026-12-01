@@ -33,8 +33,17 @@ const encKey = required('ENCRYPTION_KEY', isTest ? 'a'.repeat(64) : undefined);
 if (jwtSecret.length < 32) throw new Error('JWT_SECRET doit faire au moins 32 caracteres');
 if (!/^[0-9a-f]{64}$/i.test(encKey)) throw new Error('ENCRYPTION_KEY doit etre 64 caracteres hexadecimaux (32 octets)');
 
+// Rotation : anciennes cles (lecture seule), separees par des virgules. Une cle retiree ici rend ses donnees illisibles.
+const previousEncryptionKeys = (process.env.ENCRYPTION_KEYS_PREVIOUS ?? '').split(',').map((s) => s.trim()).filter(Boolean);
+for (const k of previousEncryptionKeys) if (!/^[0-9a-f]{64}$/i.test(k)) throw new Error('ENCRYPTION_KEYS_PREVIOUS : chaque cle doit faire 64 caracteres hexadecimaux');
+// Rotation du secret des jetons : l'ancien secret reste accepte en verification seulement, le temps que les jetons (15 min) expirent.
+const jwtSecretPrevious = (process.env.JWT_SECRET_PREVIOUS ?? '').trim();
+if (jwtSecretPrevious && jwtSecretPrevious.length < 32) throw new Error('JWT_SECRET_PREVIOUS doit faire au moins 32 caracteres');
+
 export const env = Object.freeze({
   isTest,
+  previousEncryptionKeys: previousEncryptionKeys.map((k) => Buffer.from(k, 'hex')),
+  jwtSecretPrevious,
   isProd,
   port: Number(process.env.PORT ?? 4000),
   host: process.env.HOST ?? '0.0.0.0',
@@ -58,4 +67,6 @@ export const env = Object.freeze({
   seedDemo: (process.env.SEED_DEMO ?? 'false') === 'true',
   // Entree publique « essayer la demo » (session d'AGENT sur l'organisation de demonstration). Desactivee par defaut.
   demoLogin: (process.env.DEMO_LOGIN ?? 'false') === 'true',
+  // Row-level security : chaque requete authentifiee s'execute sous le role restreint kairos_app, limite a son organisation par la base.
+  rlsEnforce: (process.env.RLS_ENFORCE ?? 'false') === 'true',
 });

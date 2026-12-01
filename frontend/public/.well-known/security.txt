@@ -1,0 +1,4 @@
+Contact: https://github.com/Promis229/Codegeist/security/advisories/new
+Expires: 2027-12-01T00:00:00.000Z
+Preferred-Languages: en, fr
+Policy: https://github.com/Promis229/Codegeist/blob/main/SECURITY.md

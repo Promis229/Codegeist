@@ -1,6 +1,7 @@
 import fp from 'fastify-plugin';
 import { one, query } from '../db/pool.js';
 import { sha256 } from '../lib/crypto.js';
+import { tenantStore } from '../db/tenant.js';
 import { AppError, forbidden, unauthorized } from '../lib/errors.js';
 import { verifyAccess } from './tokens.js';
 import { looksLikeForgeToken, orgForCloud, verifyForgeToken } from './forge.js';
@@ -16,6 +17,13 @@ async function plugin(app) {
   app.decorateRequest('auth', null);
 
   app.decorate('authenticate', async (req) => {
+    await authenticateRequest(req);
+    // Contexte d'organisation pour la base (RLS) : issu UNIQUEMENT de l'identite verifiee ci-dessus.
+    const store = tenantStore.getStore();
+    if (store) store.orgId = req.auth.orgId;
+  });
+
+  async function authenticateRequest(req) {
     const header = req.headers.authorization ?? '';
     const m = header.match(/^Bearer\s+(\S+)$/i);
     if (!m) throw unauthorized();
@@ -53,7 +61,7 @@ async function plugin(app) {
     );
     if (!row || row.disabled) throw unauthorized('Acces revoque');
     req.auth = { userId: claims.userId, orgId: claims.orgId, role: row.role, via: 'session', scopes: ['read', 'write', 'admin'] };
-  });
+  }
 
   /** Garde de role minimal + portee d'API ('read' pour GET, 'write' sinon, 'admin' si role admin requis). */
   app.decorate('guard', (minRole = 'viewer') => async (req) => {

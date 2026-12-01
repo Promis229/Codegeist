@@ -160,6 +160,43 @@ modules:
     - key: knowledge-sync
       function: sync-knowledge
       interval: hour
+    # Ancre le journal d'audit dans Forge storage (hors de notre base) et verifie que l'historique n'a pas ete reecrit.
+    - key: audit-anchor
+      function: anchor-audit-fn
+      interval: hour
+
+  # ------------------------------------------------------------------
+  # Console Kairos dans Jira (menu Apps) : incidents emergents, clients a risque, releve d'equipe, integrite.
+  # ------------------------------------------------------------------
+  jira:globalPage:
+    - key: kairos-console
+      title: Kairos
+      resource: console
+      render: native
+      resolver:
+        endpoint: kairos-endpoint
+
+  # Gadget de tableau de bord Jira : le radar du service desk en un coup d'oeil.
+  jira:dashboardGadget:
+    - key: kairos-gadget
+      title: Kairos Support Radar
+      description: Emerging incidents and customers at risk, live from your service desk.
+      thumbnail: https://developer.atlassian.com/platform/forge/images/icons/issue-panel-icon.svg
+      resource: gadget
+      render: native
+      resolver:
+        endpoint: kairos-endpoint
+
+  # Sous le titre de chaque page Confluence : combien de demandes de support cette page a aide a resoudre.
+  confluence:contentBylineItem:
+    - key: kairos-byline
+      title: Kairos
+      tooltip: Support impact of this page
+      icon: https://developer.atlassian.com/platform/forge/images/icons/issue-panel-icon.svg
+      resource: byline
+      render: native
+      resolver:
+        endpoint: kairos-endpoint
 
   # ------------------------------------------------------------------
   # Panneau dans l'ecran de la demande (UI Kit -> invokeRemote -> FIT)
@@ -198,6 +235,8 @@ modules:
       handler: index.onIssueCommented
     - key: sync-knowledge
       handler: index.syncKnowledge
+    - key: anchor-audit-fn
+      handler: index.anchorAudit
 
 remotes:
   - key: kairos-backend
@@ -214,12 +253,19 @@ resources:
     path: src/frontend/index.jsx
   - key: static
     path: static
+  - key: console
+    path: src/frontend/console.jsx
+  - key: gadget
+    path: src/frontend/gadget.jsx
+  - key: byline
+    path: src/frontend/byline.jsx
 
 permissions:
   scopes:
     - read:jira-work
     - read:confluence-content.all
     - read:page:confluence
+    - storage:app
   external:
     fetch:
       backend:

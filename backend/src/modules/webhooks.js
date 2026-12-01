@@ -1,36 +1,13 @@
-import dns from 'node:dns/promises';
-import net from 'node:net';
 import { z } from 'zod';
-import { env } from '../config/env.js';
 import { many, one, query } from '../db/pool.js';
 import { audit } from '../lib/audit.js';
 import { decrypt, encrypt, hmac, randomToken } from '../lib/crypto.js';
-import { badRequest, notFound } from '../lib/errors.js';
+import { notFound } from '../lib/errors.js';
+import { assertPublicUrl, safePost } from '../lib/ssrf.js';
+import { dispatch } from '../integrations/index.js';
+import { tenantStore } from '../db/tenant.js';
 
-// ---------------- Garde SSRF ----------------
-function isPrivateIp(ip) {
-  if (net.isIPv6(ip)) {
-    const l = ip.toLowerCase();
-    return l === '::1' || l === '::' || l.startsWith('fe80') || l.startsWith('fc') || l.startsWith('fd') || l.startsWith('::ffff:');
-  }
-  const [a, b] = ip.split('.').map(Number);
-  return a === 10 || a === 127 || a === 0 || (a === 169 && b === 254) || (a === 172 && b >= 16 && b <= 31)
-    || (a === 192 && b === 168) || (a === 100 && b >= 64 && b <= 127) || a >= 224;
-}
-
-/** Refuse les cibles internes (metadata cloud 169.254.169.254, localhost, reseaux prives...). */
-export async function assertPublicUrl(raw) {
-  let u;
-  try { u = new URL(raw); } catch { throw badRequest('URL invalide'); }
-  if (!['https:', 'http:'].includes(u.protocol)) throw badRequest('Protocole non autorise');
-  if (env.isProd && u.protocol !== 'https:') throw badRequest('HTTPS obligatoire');
-  if (u.username || u.password) throw badRequest('Identifiants dans l\'URL interdits');
-  const host = u.hostname.replace(/^\[|\]$/g, '');
-  const addrs = net.isIP(host) ? [{ address: host }] : await dns.lookup(host, { all: true }).catch(() => []);
-  if (!addrs.length) throw badRequest('Hote introuvable');
-  if (addrs.some((a) => isPrivateIp(a.address))) throw badRequest('Cible interne interdite (SSRF)');
-  return u;
-}
+export { assertPublicUrl };
 
 export const signPayload = (secret, ts, body) => `t=${ts},v1=${hmac(secret, `${ts}.${body}`)}`;
 
@@ -48,25 +25,36 @@ export async function emit(orgId, event, payload) {
   for (const h of hooks) {
     await query('INSERT INTO webhook_deliveries(webhook_id, event, payload) VALUES ($1,$2,$3)', [h.id, event, JSON.stringify({ event, orgId, at: new Date().toISOString(), data: payload })]);
   }
+  // Connecteurs first-party (Trello...) : jamais bloquants, jamais une cause d'echec de l'ecriture d'origine.
+  await dispatch(orgId, event, payload).catch(() => {});
 }
 
 const BACKOFF_SEC = [30, 120, 600, 3600, 6 * 3600];
 
-export async function deliverDue(limit = 20, log = console) {
+// Le worker traite TOUTES les organisations : il s'execute hors de tout contexte d'organisation (donc hors RLS), jamais sous celui de la requete qui l'a declenche.
+export const deliverDue = (limit = 20, log = console) => tenantStore.run({ orgId: null }, () => deliverBatch(limit, log));
+
+async function deliverBatch(limit, log) {
+  // Bail atomique : chaque livraison est reservee 2 minutes par UN seul worker (SKIP LOCKED dans une seule instruction).
+  // Sans cela, deux instances serverless simultanees enverraient le meme evenement deux fois.
   const due = await many(
-    `SELECT d.*, w.url, w.secret_enc FROM webhook_deliveries d JOIN webhooks w ON w.id=d.webhook_id
-      WHERE d.status='pending' AND d.next_attempt_at <= now() AND w.active=true
-      ORDER BY d.next_attempt_at LIMIT $1 FOR UPDATE OF d SKIP LOCKED`,
+    `WITH picked AS (
+       SELECT d.id FROM webhook_deliveries d JOIN webhooks w ON w.id=d.webhook_id
+        WHERE d.status='pending' AND d.next_attempt_at <= now() AND w.active=true
+        ORDER BY d.next_attempt_at LIMIT $1 FOR UPDATE OF d SKIP LOCKED)
+     UPDATE webhook_deliveries d SET next_attempt_at = now() + interval '2 minutes'
+       FROM picked, webhooks w WHERE d.id = picked.id AND w.id = d.webhook_id
+     RETURNING d.*, w.url, w.secret_enc`,
     [limit],
   ).catch(() => []);
   for (const d of due) {
     try {
-      await assertPublicUrl(d.url);
       const body = JSON.stringify(d.payload);
       const ts = Math.floor(Date.now() / 1000);
-      const res = await fetch(d.url, {
-        method: 'POST', redirect: 'error', signal: AbortSignal.timeout(8000),
-        headers: { 'Content-Type': 'application/json', 'Kairos-Event': d.event, 'Kairos-Delivery': d.id, 'Kairos-Signature': signPayload(decrypt(d.secret_enc), ts, body) },
+      // safePost verifie l'URL, puis chaque adresse resolue au moment de la connexion (anti DNS-rebinding), sans redirection.
+      const res = await safePost(d.url, {
+        timeoutMs: 8000,
+        headers: { 'Content-Type': 'application/json', 'Kairos-Event': d.event, 'Kairos-Delivery': d.id, 'Kairos-Signature': signPayload(decrypt(d.secret_enc, 'webhook'), ts, body) },
         body,
       });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -101,7 +89,7 @@ export default async function webhookRoutes(app) {
     const secret = `whsec_${randomToken(24)}`;
     const w = await one(
       'INSERT INTO webhooks(org_id, url, secret_enc, events) VALUES ($1,$2,$3,$4) RETURNING id, url, events, active, created_at',
-      [req.auth.orgId, b.url, encrypt(secret), b.events],
+      [req.auth.orgId, b.url, encrypt(secret, 'webhook'), b.events],
     );
     await audit(req.auth.orgId, req.auth.userId, 'webhook.created', 'webhook', w.id, { url: b.url });
     reply.code(201);

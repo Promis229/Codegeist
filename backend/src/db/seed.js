@@ -277,7 +277,7 @@ export async function seedDemo(log = console.log) {
       await insert({ title, body, comp: pick(['billing', 'account', 'webhooks']), cust: pick(custs), status: 'open', prio: pick(['medium', 'high']), createdH: 20 + i * 14, assignee: agents[(i % 3) + 1] });
     }
     await db.query('UPDATE orgs SET ticket_seq=$2 WHERE id=$1', [org.id, seq]);
-    await db.query(`INSERT INTO webhooks(org_id, url, secret_enc, events) VALUES ($1,'https://hooks.example.com/kairos',$2,'{ticket.created,ticket.reopened,ticket.churn_risk}')`, [org.id, encrypt('whsec_demo_only')]);
+    await db.query(`INSERT INTO webhooks(org_id, url, secret_enc, events) VALUES ($1,'https://hooks.example.com/kairos',$2,'{ticket.created,ticket.reopened,ticket.churn_risk}')`, [org.id, encrypt('whsec_demo_only', 'webhook')]);
 
     // 7) Messagerie d'equipe : deux salons et un message direct, avec des demandes citees par leur reference.
     const incidentKey = (await db.one(`SELECT key FROM tickets WHERE org_id=$1 AND 'incident' = ANY(tags) ORDER BY seq LIMIT 1`, [org.id])).key;

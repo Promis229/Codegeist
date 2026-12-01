@@ -6,7 +6,7 @@ import { notFound } from '../lib/errors.js';
 import { excerpt } from '../lib/text.js';
 import { searchKb } from './core.js';
 
-const tight = { config: { rateLimit: { max: env.strictRate * 2, timeWindow: '1 minute' } } };
+const tight = { config: { rateLimit: { distributed: true, max: env.strictRate * 2, timeWindow: '1 minute' } } };
 
 // Surface publique minimale : aucune donnee interne, aucun identifiant sequentiel, jetons opaques.
 const STAGE = {

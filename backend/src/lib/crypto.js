@@ -12,21 +12,58 @@ export function safeEqual(a, b) {
   return crypto.timingSafeEqual(ba, bb);
 }
 
-/** AES-256-GCM. Format: v1.<iv>.<tag>.<ciphertext> (base64url). */
-export function encrypt(plain) {
+// ---------- Chiffrement au repos : trousseau de cles, sous-cle par usage, rotation sans interruption ----------
+/** Empreinte publique d'une cle (identifiant de cle) : ne revele rien de la cle elle-meme. */
+export const keyId = (key) => crypto.createHash('sha256').update('kairos-kid').update(key).digest('hex').slice(0, 8);
+
+const primary = { id: keyId(env.encryptionKey), key: env.encryptionKey };
+const keyring = new Map([[primary.id, primary.key], ...env.previousEncryptionKeys.map((k) => [keyId(k), k])]);
+
+/** Sous-cle propre a chaque usage (HKDF) : un secret TOTP ne peut jamais etre dechiffre comme un secret de webhook. */
+const subKey = (key, context) => Buffer.from(crypto.hkdfSync('sha256', key, Buffer.alloc(0), `kairos/${context}`, 32));
+
+/**
+ * AES-256-GCM, format v2 : v2.<kid>.<iv>.<tag>.<ciphertext> (base64url).
+ * `context` (ex. "totp", "webhook", "pii") derive la sous-cle ET authentifie le contexte (AAD).
+ * Un blob copie d'une colonne a une autre est donc rejete : le dechiffrement echoue.
+ */
+export function encrypt(plain, context = 'default') {
   const iv = crypto.randomBytes(12);
-  const c = crypto.createCipheriv('aes-256-gcm', env.encryptionKey, iv);
+  const c = crypto.createCipheriv('aes-256-gcm', subKey(primary.key, context), iv);
+  c.setAAD(Buffer.from(`${primary.id}|${context}`));
   const ct = Buffer.concat([c.update(String(plain), 'utf8'), c.final()]);
-  return ['v1', iv.toString('base64url'), c.getAuthTag().toString('base64url'), ct.toString('base64url')].join('.');
+  return ['v2', primary.id, iv.toString('base64url'), c.getAuthTag().toString('base64url'), ct.toString('base64url')].join('.');
 }
 
-export function decrypt(blob) {
-  const [v, iv, tag, ct] = String(blob).split('.');
-  if (v !== 'v1') throw new Error('format chiffre inconnu');
-  const d = crypto.createDecipheriv('aes-256-gcm', env.encryptionKey, Buffer.from(iv, 'base64url'));
+function open(key, iv, tag, ct, { subkey, aad }) {
+  const d = crypto.createDecipheriv('aes-256-gcm', subkey ? subKey(key, subkey) : key, Buffer.from(iv, 'base64url'));
+  if (aad) d.setAAD(Buffer.from(aad));
   d.setAuthTag(Buffer.from(tag, 'base64url'));
   return Buffer.concat([d.update(Buffer.from(ct, 'base64url')), d.final()]).toString('utf8');
 }
+
+export function decrypt(blob, context = 'default') {
+  const parts = String(blob).split('.');
+  if (parts[0] === 'v2' && parts.length === 5) {
+    const [, kid, iv, tag, ct] = parts;
+    const key = keyring.get(kid);
+    if (!key) throw new Error(`cle de chiffrement inconnue (${kid}) : ajouter l'ancienne cle a ENCRYPTION_KEYS_PREVIOUS`);
+    return open(key, iv, tag, ct, { subkey: context, aad: `${kid}|${context}` });
+  }
+  if (parts[0] === 'v1' && parts.length === 4) { // ancien format : cle brute, sans contexte. Lisible, mais re-chiffre par la rotation.
+    const [, iv, tag, ct] = parts;
+    let last;
+    for (const key of keyring.values()) {
+      try { return open(key, iv, tag, ct, {}); } catch (e) { last = e; }
+    }
+    throw last;
+  }
+  throw new Error('format chiffre inconnu');
+}
+
+/** Vrai si le blob n'est pas deja chiffre avec la cle principale et le format courant (a re-chiffrer). */
+export const needsRotation = (blob) => !String(blob).startsWith(`v2.${primary.id}.`);
+export const currentKeyId = () => primary.id;
 
 // ---------- TOTP (RFC 6238) ----------
 const B32 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';

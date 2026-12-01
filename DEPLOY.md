@@ -34,6 +34,7 @@ vercel integration add neon --name kairos-db        # accept the terms in the br
 | Variable | Value |
 |---|---|
 | `JWT_SECRET`, `ENCRYPTION_KEY` | `openssl rand -hex 32` each. Back up `ENCRYPTION_KEY`: without it, 2FA secrets and the personal-data vault are unreadable |
+| `ENCRYPTION_KEYS_PREVIOUS`, `JWT_SECRET_PREVIOUS` | Only during a secret rotation (old key(s), read-only). Procedure in [`docs/SECURITY.md`](docs/SECURITY.md#rotating-secrets) |
 | `CRON_SECRET` | `openssl rand -hex 24` (protects the scheduled webhook retry job) |
 | `PUBLIC_URL`, `WEB_URL` | `https://<frontend domain>` (both) |
 | `TRUST_PROXY`, `PG_POOL_MAX` | `true`, `3` |
