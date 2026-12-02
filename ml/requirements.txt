@@ -9,4 +9,4 @@ uvicorn[standard]>=0.29
 pydantic>=2.6
 requests>=2.31
 sentence-transformers>=3.0,<6
-matplotlib>=3.8
+matplotlib>=3.11.2
