@@ -31,7 +31,8 @@ export function ComponentsTab({ t }) {
     <Stack space="space.150">
       <Text>{t('cAsk')}</Text>
       <Inline space="space.100">
-        <Textfield value={typed} onChange={(e) => setTyped(e.target.value)} />
+        {/* Champ non controle : un champ controle rejoue la valeur a chaque frappe a travers le pont Forge et perd des caracteres. */}
+        <Textfield name="component" defaultValue="" onChange={(e) => setTyped(e.target.value)} />
         <Button onClick={() => typed.trim() && setAsked(typed.trim())}>{t('cGo')}</Button>
       </Inline>
       {asked && <Insights name={asked} t={t} />}
