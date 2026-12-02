@@ -164,6 +164,30 @@ modules:
     - key: audit-anchor
       function: anchor-audit-fn
       interval: hour
+    # Pousse les syntheses Kairos dans le Teamwork Graph (retrouvables par Rovo Search).
+    - key: graph-sync
+      function: graph-sync-fn
+      interval: hour
+
+  # ------------------------------------------------------------------
+  # Teamwork Graph : les syntheses de support deviennent des objets « document » du graphe d'equipe Atlassian.
+  # ------------------------------------------------------------------
+  graph:connector:
+    - key: kairos-insights
+      name: Kairos Support Insights
+      icons:
+        light: https://developer.atlassian.com/platform/forge/images/icons/issue-panel-icon.svg
+        dark: https://developer.atlassian.com/platform/forge/images/icons/issue-panel-icon.svg
+      objectTypes:
+        - atlassian:document
+      capabilities:
+        replicatesPermissions: false
+        syncFidelity: upsert
+        supportsIncrementalSync: false
+      datasource:
+        onConnectionChange:
+          function: graph-connection-fn
+
 
   # ------------------------------------------------------------------
   # Console Kairos dans Jira (menu Apps) : incidents emergents, clients a risque, releve d'equipe, integrite.
@@ -237,6 +261,10 @@ modules:
       handler: index.syncKnowledge
     - key: anchor-audit-fn
       handler: index.anchorAudit
+    - key: graph-connection-fn
+      handler: index.onConnectionChange
+    - key: graph-sync-fn
+      handler: index.syncGraph
 
 remotes:
   - key: kairos-backend
@@ -266,6 +294,9 @@ permissions:
     - read:confluence-content.all
     - read:page:confluence
     - storage:app
+    - write:object:jira
+    - read:object:jira
+    - delete:object:jira
   external:
     fetch:
       backend:

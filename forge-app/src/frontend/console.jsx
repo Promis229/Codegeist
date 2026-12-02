@@ -1,6 +1,7 @@
 import React from 'react';
 import ForgeReconciler, { Box, Button, Heading, Inline, Lozenge, SectionMessage, Spinner, Stack, Tab, TabList, TabPanel, Tabs, Text } from '@forge/react';
 import { pct, riskTone, useRemote, useT } from './shared';
+import { ComponentsTab } from './components-tab';
 
 function Loader({ r, t, children }) {
   if (r.loading) return <Spinner label={t('loading')} />;
@@ -108,11 +109,13 @@ function Console() {
         <Tab>{t('tabIncidents')}</Tab>
         <Tab>{t('tabRisk')}</Tab>
         <Tab>{t('tabHandoff')}</Tab>
+        <Tab>{t('tabComponents')}</Tab>
         <Tab>{t('tabIntegrity')}</Tab>
       </TabList>
       <TabPanel><Incidents t={t} /></TabPanel>
       <TabPanel><AtRisk t={t} /></TabPanel>
       <TabPanel><Handoff t={t} /></TabPanel>
+      <TabPanel><ComponentsTab t={t} /></TabPanel>
       <TabPanel><Integrity t={t} /></TabPanel>
     </Tabs>
   );

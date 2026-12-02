@@ -55,10 +55,11 @@ Kairos is a support copilot that lives **inside** the Atlassian tools the suppor
 | Rovo (agent, MCP) | Integrated (agent activation depends on the site having Rovo Studio) | `rovo:agent` with 7 actions, `rovo:mcp` exposing the same tools |
 | Forge platform | Integrated | Remote backend, Forge storage for the external audit anchor, declared egress, scoped permissions |
 | Atlassian Guard / Admin | Respected, not extended | Permissions are the minimum read scopes; admin enables the MCP exposure |
-| Teamwork Graph | **Not yet** | `graph:connector` exists in the Forge manifest schema (object types such as `atlassian:customer-org` and `atlassian:work-item`, datasource form, task runner). It needs a deployed app to validate; planned as the next integration |
+| Teamwork Graph | Integrated (deployed, accepted by Forge; the data flow still has to be confirmed end to end once an admin creates the connection) | `graph:connector` pushes hourly `atlassian:document` summaries (no customer identity, workspace-wide permission) so Rovo Search can find them |
 | Statuspage, Trello | Integrated (outbound connectors) | Verified, encrypted configuration; Trello card on critical requests; Statuspage incident on explicit admin confirmation. Tested against simulated services, not against the live products |
 | Bitbucket Pipelines, Bamboo, Jira Automation | Recipes | They register deployments through `POST /deploys` (tested endpoint); the CI snippets are in `docs/INTEGRATIONS.md` and have not been run in those products |
-| Compass, Loom | **Not yet** | No module written |
+| Loom | Enrichment only | Loom links in requests are resolved (title, duration); Forge has no Loom module |
+| Compass | Not possible | Atlassian rejects new Compass modules (end-of-life plan); per-component health is a tab of the Jira console instead |
 
 ## Decisions
 

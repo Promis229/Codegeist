@@ -1,5 +1,6 @@
 import api, { fetch, route } from '@forge/api';
 import { kvs } from '@forge/kvs';
+import { graph } from '@forge/teamwork-graph';
 
 /**
  * Fonctions Forge : actions de l'agent Rovo, declencheurs d'evenements et synchronisation Confluence.
@@ -144,6 +145,57 @@ export async function anchorAudit() {
   }
   const current = await kairos('/forge/audit/anchor');
   if (current.head) await kvs.set('audit-anchor', { count: current.count, head: current.head, at: current.at });
+}
+
+// ---------------------------------------------------------------- Teamwork Graph
+/**
+ * Connecteur Teamwork Graph : les syntheses Kairos (demandes critiques, sante du support par composant) deviennent des objets
+ * du graphe d'equipe Atlassian, donc retrouvables par Rovo Search et Chat. Aucune donnee client nominative : cles de demande,
+ * titres deja masques par le bouclier PII, compteurs. Droits : tout le workspace Atlassian (donnees internes).
+ */
+const WEB_URL = 'https://kairos-web-pi-lilac.vercel.app';
+
+/** Appele par Atlassian quand un administrateur cree, modifie ou supprime la connexion. On retient les identifiants de connexion. */
+export async function onConnectionChange(request) {
+  try {
+    const req = request?.body ?? request ?? {};
+    const id = String(req.connectionId ?? '');
+    if (!id) return { success: false, message: 'connectionId manquant' };
+    const known = new Set((await kvs.get('graph-connections')) ?? []);
+    if (req.action === 'DELETED') known.delete(id); else known.add(id);
+    await kvs.set('graph-connections', [...known]);
+    return { success: true, message: `Connection ${req.action} handled successfully` };
+  } catch (e) {
+    console.error('[kairos] onConnectionChange', e?.message);
+    return { success: false, message: 'Connection change failed.' };
+  }
+}
+
+export const toGraphDocument = (d, now = new Date()) => ({
+  schemaVersion: '2.0',
+  id: String(d.id).slice(0, 100),
+  updateSequenceNumber: now.getTime(), // plus grand = plus recent : l'objet existant est remplace (upsert)
+  displayName: String(d.title).slice(0, 200),
+  url: WEB_URL,
+  createdAt: new Date(d.updatedAt).toISOString(),
+  lastUpdatedAt: new Date(d.updatedAt).toISOString(),
+  permissions: [{ accessControls: [{ principals: [{ type: 'ATLASSIAN_WORKSPACE' }] }] }],
+  'atlassian:document': {
+    type: { category: 'document', mimeType: 'text/plain' },
+    content: { mimeType: 'text/plain', text: String(d.text).slice(0, 20000) },
+  },
+});
+
+/** Toutes les heures : pousse les syntheses vers chaque connexion Teamwork Graph active. */
+export async function syncGraph() {
+  const connections = (await kvs.get('graph-connections')) ?? [];
+  if (!connections.length) return;
+  const { documents } = await kairos('/forge/graph/documents');
+  const objects = documents.map((d) => toGraphDocument(d));
+  for (const connectionId of connections) {
+    const res = await graph.setObjects({ objects, connectionId });
+    if (!res.success || res.results?.rejected?.length) console.error('[kairos] Teamwork Graph :', res.error ?? JSON.stringify(res.results?.rejected?.slice(0, 3)));
+  }
 }
 
 // ---------------------------------------------------------------- Confluence -> base de connaissances
