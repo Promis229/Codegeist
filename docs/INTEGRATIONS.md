@@ -11,7 +11,10 @@ Kairos plugs into your tools in three ways. The first two are built in and teste
 | Jira "Kairos" page (Apps menu) | Emerging incidents, customers at risk, shift handoff, integrity of the audit trail |
 | Jira dashboard gadget | Support radar on any dashboard |
 | Confluence byline | Under every page: how many support requests it helped with, helpful rate, review signal |
-| Triggers and schedule | Issue created / commented are ingested; Confluence pages sync hourly; audit trail anchored hourly |
+| Jira "Kairos" page, tab Components | Open requests, 7 and 30 day volume, frustration and recent deployments for a component |
+| Loom videos in the issue panel | Loom links in a request are detected and shown with title and duration (oEmbed, fixed host, thumbnails kept only over HTTPS) |
+| **Teamwork Graph connector** (`graph:connector`) | Every hour, Kairos support summaries (open critical requests, support health per component) are written to the Teamwork Graph as `atlassian:document` objects, so Rovo Search and Chat can find them. No customer identity: request keys, masked titles, counters. Permission: the whole Atlassian workspace. An admin creates the connection once in Atlassian Administration, Apps, Connected apps, Kairos, Connections |
+| Triggers and schedule | Issue created / commented are ingested; Confluence pages sync hourly; audit trail anchored hourly; graph documents pushed hourly |
 
 ## 2. Outbound connectors (built in, configured by an admin)
 
@@ -53,6 +56,8 @@ Jira Automation: a rule with the **Send web request** action and the same URL, h
 
 The endpoint is covered by the backend tests; the snippets themselves have not been run against Bitbucket, Bamboo or Automation.
 
-## Not covered yet
+## Not covered, and why
 
-Teamwork Graph (`graph:connector`), Compass, Loom, Jira Product Discovery, Goals. See `docs/ARCHITECTURE.md` for the plan and the reason.
+- **Compass**: Atlassian no longer accepts new Compass modules in Forge apps (end-of-life plan, changelog CHANGE-3132; the deploy is rejected). The useful part, per-component support health, is delivered as the Components tab of the Kairos page and as Teamwork Graph documents.
+- **Loom**: there is no Loom module in Forge. Loom support is the enrichment of Loom links found in requests (above); there is no write access to Loom.
+- Jira Product Discovery, Goals, Bamboo and Bitbucket modules are not implemented (Bitbucket Pipelines and Bamboo can still register deployments through the recipe above).

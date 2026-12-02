@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import ForgeReconciler, { Box, Button, Heading, Inline, Lozenge, SectionMessage, Spinner, Stack, Text, useProductContext } from '@forge/react';
+import ForgeReconciler, { Box, Button, Heading, Inline, Link, Lozenge, SectionMessage, Spinner, Stack, Text, useProductContext } from '@forge/react';
 import { invokeRemote, requestJira } from '@forge/bridge';
 
 const adfToText = (n) => (!n ? '' : typeof n === 'string' ? n : n.type === 'text' ? n.text ?? '' : (n.content ?? []).map(adfToText).join(n.type === 'doc' ? '\n' : ''));
@@ -56,6 +56,15 @@ function Panel() {
           <Text key={k.id}>{k.title} ({pct(k.relevance)})</Text>
         )) : <Text>Aucun article ne couvre ce sujet : lacune documentaire probable.</Text>}
       </Box>
+
+      {d.videos?.length > 0 && (
+        <Box>
+          <Heading size="small">Videos du client (Loom)</Heading>
+          {d.videos.map((v) => (
+            <Text key={v.url}><Link href={v.url} openNewTab>{v.title ?? v.url}</Link>{v.durationSec ? ` (${v.durationSec} s)` : ''}</Text>
+          ))}
+        </Box>
+      )}
 
       <Button onClick={analyse}>Reanalyser</Button>
     </Stack>

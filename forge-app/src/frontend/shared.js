@@ -21,7 +21,7 @@ export function useRemote(path) {
 
 const DICT = {
   en: {
-    tabIncidents: 'Emerging incidents', tabRisk: 'Customers at risk', tabHandoff: 'Shift handoff', tabIntegrity: 'Integrity & security',
+    tabIncidents: 'Emerging incidents', tabRisk: 'Customers at risk', tabHandoff: 'Shift handoff', tabIntegrity: 'Integrity & security', tabComponents: 'Components',
     noIncident: 'No incident forming. Ticket volume is within the normal range.', noRisk: 'No customer shows a high churn risk.',
     tickets6h: 'tickets in 6 h', customers: 'customers', enterprise: 'enterprise', suspectDeploy: 'Suspected deployment', hoursBefore: 'h before',
     risk: 'Churn risk', retry: 'Refresh', unavailable: 'Kairos unavailable', loading: 'Loading',
@@ -32,9 +32,11 @@ const DICT = {
     encKey: 'Encryption key', checked: 'Last check',
     bylineTitle: 'Kairos', bylineUsed: 'Used to answer', bylineTickets: 'support requests', last30: 'in the last 30 days', helpful: 'rated helpful', verified: 'Verified', daysAgo: 'days ago',
     needsReview: 'This page is heavily used but may be outdated or unhelpful: review it first.', notTracked: 'This page is not synchronised with Kairos yet (synchronisation runs every hour).', healthy: 'No issue detected.',
+    cOpen: 'Open requests', cWeek: 'Created in 7 days', cMonth: 'Created in 30 days', cFrus: 'Average frustration', cDeploys: 'Recent deployments', cNone: 'No request or deployment recorded for this component.',
+    cAsk: 'Component name as used in your support requests', cGo: 'Show', videos: 'Customer videos (Loom)', seconds: 's',
   },
   fr: {
-    tabIncidents: 'Incidents émergents', tabRisk: 'Clients à risque', tabHandoff: "Relève d'équipe", tabIntegrity: 'Intégrité et sécurité',
+    tabIncidents: 'Incidents émergents', tabRisk: 'Clients à risque', tabHandoff: "Relève d'équipe", tabIntegrity: 'Intégrité et sécurité', tabComponents: 'Composants',
     noIncident: "Aucun incident en formation. Le volume de demandes est normal.", noRisk: "Aucun client n'a un risque de départ élevé.",
     tickets6h: 'demandes en 6 h', customers: 'clients', enterprise: 'entreprise', suspectDeploy: 'Déploiement suspect', hoursBefore: 'h avant',
     risk: 'Risque de départ', retry: 'Actualiser', unavailable: 'Kairos indisponible', loading: 'Chargement',
@@ -45,9 +47,11 @@ const DICT = {
     encKey: 'Clé de chiffrement', checked: 'Dernier contrôle',
     bylineTitle: 'Kairos', bylineUsed: 'A servi à répondre à', bylineTickets: 'demandes de support', last30: 'sur les 30 derniers jours', helpful: 'jugée utile', verified: 'Vérifiée', daysAgo: 'jours',
     needsReview: "Cette page est très utilisée mais peut être périmée ou peu utile : à relire en priorité.", notTracked: "Cette page n'est pas encore synchronisée avec Kairos (la synchronisation a lieu toutes les heures).", healthy: 'Aucun problème détecté.',
+    cOpen: 'Demandes ouvertes', cWeek: 'Créées en 7 jours', cMonth: 'Créées en 30 jours', cFrus: 'Frustration moyenne', cDeploys: 'Déploiements récents', cNone: 'Aucune demande ni déploiement enregistré pour ce composant.',
+    cAsk: 'Nom du composant tel qu’utilisé dans vos demandes', cGo: 'Afficher', videos: 'Vidéos du client (Loom)', seconds: 's',
   },
   es: {
-    tabIncidents: 'Incidentes emergentes', tabRisk: 'Clientes en riesgo', tabHandoff: 'Relevo de turno', tabIntegrity: 'Integridad y seguridad',
+    tabIncidents: 'Incidentes emergentes', tabRisk: 'Clientes en riesgo', tabHandoff: 'Relevo de turno', tabIntegrity: 'Integridad y seguridad', tabComponents: 'Componentes',
     noIncident: 'Ningún incidente en formación. El volumen de solicitudes es normal.', noRisk: 'Ningún cliente tiene un riesgo alto de abandono.',
     tickets6h: 'solicitudes en 6 h', customers: 'clientes', enterprise: 'empresa', suspectDeploy: 'Despliegue sospechoso', hoursBefore: 'h antes',
     risk: 'Riesgo de abandono', retry: 'Actualizar', unavailable: 'Kairos no disponible', loading: 'Cargando',
@@ -58,6 +62,8 @@ const DICT = {
     encKey: 'Clave de cifrado', checked: 'Último control',
     bylineTitle: 'Kairos', bylineUsed: 'Sirvió para responder', bylineTickets: 'solicitudes de soporte', last30: 'en los últimos 30 días', helpful: 'valorada útil', verified: 'Verificada', daysAgo: 'días',
     needsReview: 'Esta página se usa mucho pero puede estar obsoleta o ser poco útil: revísala primero.', notTracked: 'Esta página aún no está sincronizada con Kairos (la sincronización es cada hora).', healthy: 'Ningún problema detectado.',
+    cOpen: 'Solicitudes abiertas', cWeek: 'Creadas en 7 días', cMonth: 'Creadas en 30 días', cFrus: 'Frustración media', cDeploys: 'Despliegues recientes', cNone: 'Ninguna solicitud ni despliegue registrado para este componente.',
+    cAsk: 'Nombre del componente como en sus solicitudes', cGo: 'Mostrar', videos: 'Vídeos del cliente (Loom)', seconds: 's',
   },
 };
 

@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { many, one, query } from '../db/pool.js';
 import { audit, auditAnchor, attestAnchor, verifyAuditChain } from '../lib/audit.js';
 import { currentKeyId } from '../lib/crypto.js';
+import { loomVideos } from '../lib/loom.js';
 import { frustration, jaccard, minhash, minhashSimilarity, sentiment, trigrams } from '../lib/text.js';
 import { searchKb } from './core.js';
 import { createTicket, addComment } from './tickets.js';
@@ -29,6 +30,7 @@ export default async function forgeRoutes(app) {
     const { patch, fired } = runRules(rules, { title: b.summary, body: b.description, priority: b.priority ?? 'medium', status: 'open', component: b.component ?? null, tags: [], sentiment: sentiment(text), frustration: frustration(text), at: new Date() });
     return {
       sentiment: sentiment(text), frustration: frustration(text), suggestedPriority: patch.priority ?? b.priority ?? 'medium', suggestedTags: patch.tags ?? [], suggestedRoute: patch.assign ?? 'least_loaded',
+      videos: await loomVideos(text), // videos Loom jointes par le client (titre, vignette, duree)
       rulesFired: fired.map((f) => f.name), knowledge: kb.map((a) => ({ id: a.id, title: a.title, url: a.url, relevance: a.score })), possibleDuplicates: dups,
     };
   });
