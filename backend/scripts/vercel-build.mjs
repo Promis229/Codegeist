@@ -6,6 +6,13 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 mkdirSync('public', { recursive: true });
 writeFileSync('public/robots.txt', 'User-agent: *\nDisallow: /\n');
 
+// Prévisualisations (branches, PR, Dependabot) : jamais de migration ni de données de démonstration. Elles n'ont pas les secrets de
+// production, et surtout elles ne doivent JAMAIS pouvoir modifier la base de production. Seul un déploiement « production » migre.
+if (process.env.VERCEL_ENV && process.env.VERCEL_ENV !== 'production') {
+  console.log(`build ${process.env.VERCEL_ENV} : migrations ignorées (réservées à la production)`);
+  process.exit(0);
+}
+
 if (process.env.DATABASE_URL_UNPOOLED) process.env.DATABASE_URL = process.env.DATABASE_URL_UNPOOLED;
 const { env } = await import('../src/config/env.js');
 const { migrate } = await import('../src/db/migrate.js');
