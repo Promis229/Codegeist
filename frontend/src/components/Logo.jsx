@@ -22,7 +22,7 @@ export function Logo({ size = 30, withName = true }) {
   return (
     <span className="inline-flex items-center gap-2.5">
       <Mark size={size} />
-      {withName && <span className="font-serif text-[22px] tracking-tight" style={{ fontVariationSettings: '"opsz" 72, "SOFT" 60' }}>Kairos</span>}
+      {withName && <span className="font-serif text-[23px] font-medium tracking-[-0.03em]">Kairos</span>}
     </span>
   );
 }

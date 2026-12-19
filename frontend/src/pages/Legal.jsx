@@ -29,7 +29,6 @@ export default function Legal({ doc }) {
   const other = doc === 'privacy' ? 'terms' : 'privacy';
   return (
     <div className="relative min-h-screen px-5 py-8 sm:px-8">
-      <div className="aura" aria-hidden="true" />
       <div className="mx-auto max-w-[760px]">
         <header className="flex flex-wrap items-center justify-between gap-4">
           <Link to="/" aria-label={t('legal.back')}><Logo size={28} /></Link>

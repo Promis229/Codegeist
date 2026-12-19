@@ -44,7 +44,7 @@ export default function Layout() {
   const links = (
     <nav className="flex flex-col gap-1" aria-label={t('nav.main')}>
       {NAV.filter((n) => !n.min || can(n.min)).map((n) => (
-        <NavLink key={n.to} to={n.to} end={n.end} onClick={() => setOpen(false)}
+        <NavLink key={n.to} to={n.to} end={n.end} viewTransition onClick={() => setOpen(false)}
           className={({ isActive }) => cx('group flex h-10 items-center gap-3 rounded-xl px-3 text-[14px] font-medium transition-[background,color,transform] duration-500',
             isActive ? 'bg-surface2 text-ink shadow-[inset_2px_0_0_var(--accent)]' : 'text-muted hover:bg-surface hover:text-ink')}
           style={{ transitionTimingFunction: 'var(--spring)' }}>
@@ -57,7 +57,6 @@ export default function Layout() {
 
   return (
     <div className="min-h-screen lg:grid lg:grid-cols-[252px_1fr]">
-      <div className="aura" aria-hidden="true" />
 
       {/* Barre mobile */}
       <header className="glass sticky top-0 z-30 flex h-14 items-center justify-between border-x-0 border-t-0 px-4 lg:hidden">
@@ -65,7 +64,7 @@ export default function Layout() {
         <button className="btn btn-ghost h-9 w-9 !p-0" aria-label={t('nav.menu')} onClick={() => setOpen(!open)}><Icon name={open ? 'x' : 'menu'} /></button>
       </header>
 
-      <aside className={cx('glass bg-solid lg:bg-surface fixed inset-x-0 top-14 z-20 max-h-[calc(100dvh-3.5rem)] origin-top overflow-y-auto overscroll-contain border-x-0 border-t-0 p-4 transition-[transform,opacity] duration-500 lg:sticky lg:top-0 lg:z-10 lg:flex lg:h-screen lg:max-h-none lg:translate-y-0 lg:flex-col lg:overflow-y-auto lg:border-y-0 lg:border-l-0 lg:p-5 lg:opacity-100',
+      <aside className={cx('glass bg-solid lg:bg-transparent fixed inset-x-0 top-14 z-20 max-h-[calc(100dvh-3.5rem)] origin-top overflow-y-auto overscroll-contain border-x-0 border-t-0 p-4 transition-[transform,opacity] duration-500 lg:sticky lg:top-0 lg:z-10 lg:flex lg:h-screen lg:max-h-none lg:translate-y-0 lg:flex-col lg:overflow-y-auto lg:border-y-0 lg:border-l-0 lg:p-5 lg:opacity-100',
         open ? 'translate-y-0 opacity-100' : '-translate-y-3 pointer-events-none opacity-0 lg:pointer-events-auto')}
         style={{ transitionTimingFunction: 'var(--spring)' }}>
         <div className="mb-8 hidden px-2 pt-1 lg:block"><Logo size={30} /></div>
@@ -106,7 +105,7 @@ export default function Layout() {
         <div className="mx-auto max-w-[1180px]">
           <GlobalSearch ref={search} className="relative z-[12] mb-8 w-full max-w-[560px]" />
           {/* Une page qui plante n'emporte ni le menu ni la recherche : seul son contenu est remplacé, et il se rétablit au changement de page. */}
-          <ErrorBoundary resetKey={loc.pathname}><Suspense key={lang} fallback={<Skeleton className="h-64" />}><Outlet /></Suspense></ErrorBoundary>
+          <ErrorBoundary resetKey={loc.pathname}><Suspense key={lang} fallback={<Skeleton className="h-64" />}><div key={loc.pathname} className="page-in"><Outlet /></div></Suspense></ErrorBoundary>
         </div>
       </main>
     </div>

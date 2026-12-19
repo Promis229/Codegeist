@@ -3,6 +3,8 @@ import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { useAuth } from './lib/auth.jsx';
 import { lazyPage } from './lib/lazy.js';
 import ErrorBoundary from './components/ErrorBoundary.jsx';
+import Aura from './components/Aura.jsx';
+import { useSpotlight } from './lib/effects.js';
 import Layout from './components/Layout.jsx';
 import { Mark } from './components/Logo.jsx';
 import { DemoEntry, Forgot, Login, OAuthCallback, Register, Reset, Verify } from './pages/Auth.jsx';
@@ -28,7 +30,7 @@ function Gate({ min, children }) {
 }
 
 function Splash() {
-  return <div className="grid min-h-screen place-items-center"><div className="aura" /><Mark size={56} /></div>;
+  return <div className="grid min-h-screen place-items-center"><Mark size={56} /></div>;
 }
 
 function Protected({ children }) {
@@ -40,20 +42,22 @@ function Protected({ children }) {
   return children;
 }
 
-function Public({ children, bare = false }) {
+function Public({ children }) {
   const { status } = useAuth();
   if (status === 'loading') return <Splash />;
   if (status === 'in') return <Navigate to="/" replace />;
-  return <>{!bare && <div className="aura" aria-hidden="true" />}{children}</>;
+  return children;
 }
 
 export default function App() {
   const loc = useLocation();
+  useSpotlight();
   return (
     <ErrorBoundary resetKey={loc.pathname}>
+    <Aura />
     <Suspense fallback={<Splash />}>
     <Routes>
-      <Route path="/welcome" element={<Public bare><Landing /></Public>} />
+      <Route path="/welcome" element={<Public><Landing /></Public>} />
       <Route path="/privacy" element={<Legal doc="privacy" />} />
       <Route path="/terms" element={<Legal doc="terms" />} />
       <Route path="/demo" element={<Public><DemoEntry /></Public>} />
@@ -62,7 +66,7 @@ export default function App() {
       <Route path="/verify" element={<Public><Verify /></Public>} />
       <Route path="/forgot" element={<Public><Forgot /></Public>} />
       <Route path="/reset" element={<Public><Reset /></Public>} />
-      <Route path="/auth/callback" element={<><div className="aura" /><OAuthCallback /></>} />
+      <Route path="/auth/callback" element={<OAuthCallback />} />
       <Route element={<Protected><Layout /></Protected>}>
         <Route index element={<Dashboard />} />
         <Route path="tickets" element={<Tickets />} />
