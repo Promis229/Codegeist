@@ -2,18 +2,18 @@ import net from 'node:net';
 import { AppError, badRequest } from './errors.js';
 
 /**
- * Sécurité des fichiers envoyés (pièces jointes de la messagerie, photos de profil).
- * Principe : on ne fait confiance ni au nom, ni au type annoncé par le client. Le type vient du CONTENU, la liste des formats est
- * fermée, tout contenu actif est refusé, et à la lecture les fichiers sont servis isolés (voir chat.js : nosniff + CSP sandbox).
+ * Security of uploaded files (messaging attachments, profile photos).
+ * Principle: neither the name nor the type announced by the client is trusted. The type comes from the CONTENT, the list of formats is
+ * closed, any active content is refused, and when read the files are served isolated (see chat.js: nosniff + CSP sandbox).
  *
- *  1. liste blanche de formats reconnus par leurs octets magiques (images raster, PDF, Office, zip, texte) ; SVG et HTML exclus
- *  2. exécutables et scripts refusés quel que soit leur nom (PE/MZ, ELF, Mach-O, shebang, balises <script>/<html>…)
- *  3. PDF : refus des PDF à contenu actif (JavaScript, lancement de programme, action à l'ouverture, fichier embarqué)
- *  4. Office / zip : refus des macros (vbaProject.bin), des ActiveX et des archives contenant un exécutable
- *  5. CSV : refus des cellules qui commenceraient une formule (injection de formules dans Excel)
- *  6. images : dimensions plafonnées pour les PNG (bombe de décompression) ; GIF/JPEG/WebP servis avec nosniff + sandbox
- *  7. nom de fichier assaini (pas de chemin, de caractères de contrôle ni d'inversion bidirectionnelle) et extension alignée sur le type
- *  8. antivirus ClamAV en option (CLAMD_HOST) : s'il est configuré et injoignable, l'envoi est refusé (échec fermé)
+ *  1. allow-list of formats recognised by their magic bytes (raster images, PDF, Office, zip, text); SVG and HTML excluded
+ *  2. executables and scripts refused whatever their name (PE/MZ, ELF, Mach-O, shebang, <script>/<html> tags...)
+ *  3. PDF: PDFs with active content refused (JavaScript, program launch, open action, embedded file)
+ *  4. Office / zip: macros (vbaProject.bin), ActiveX and archives containing an executable refused
+ *  5. CSV: cells that would start a formula refused (formula injection in Excel)
+ *  6. images: capped dimensions for PNGs (decompression bomb); GIF/JPEG/WebP served with nosniff + sandbox
+ *  7. sanitised file name (no path, control characters or bidirectional override) and extension aligned with the type
+ *  8. optional ClamAV antivirus (CLAMD_HOST): if configured and unreachable, the upload is refused (fail closed)
  */
 const OOXML = {
   docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
@@ -29,7 +29,7 @@ const MAX_PNG_SIDE = 12000;
 
 const at = (buf, i, s) => buf.length >= i + s.length && buf.subarray(i, i + s.length).toString('latin1') === s;
 
-/** Type réel d'après les octets magiques ; null si le format n'est pas dans la liste blanche. */
+/** Real type from the magic bytes; null if the format is not in the allow-list. */
 export function sniffFile(buf, name = '') {
   const ext = String(name).toLowerCase().split('.').pop();
   if (buf.length > 8 && buf[0] === 0x89 && at(buf, 1, 'PNG')) return 'image/png';
@@ -57,53 +57,53 @@ function pngSize(buf) {
   return { w: buf.readUInt32BE(16), h: buf.readUInt32BE(20) };
 }
 
-/** Assainit le nom : pas de chemin, de caractères de contrôle ni d'inversion de sens (RLO), et une extension cohérente avec le contenu. */
+/** Sanitises the name: no path, control characters or direction override (RLO), and an extension consistent with the content. */
 export function safeName(raw, mime) {
   let n = String(raw).normalize('NFC').replace(/[\\/]/g, '_').replace(/[\u0000-\u001f\u007f"<>|:*?‪-‮⁦-⁩​-‏]/g, '').trim();
   n = n.replace(/^\.+/, '').slice(-150) || 'fichier';
   const allowed = EXT[mime] ?? [];
   const m = n.match(/\.([A-Za-z0-9]{1,8})$/);
   if (!m || !allowed.includes(m[1].toLowerCase())) n = `${m ? n.slice(0, -m[0].length) : n}.${allowed[0] ?? 'bin'}`; // « photo.exe » contenant un PNG devient « photo.png »
-  // Plusieurs extensions successives (facture.pdf.exe) : seul le dernier point est conservé comme extension.
+  // Several successive extensions (invoice.pdf.exe): only the last dot is kept as the extension.
   return n.replace(/\.(?=[^.]*\.[^.]+$)/g, '_');
 }
 
 /**
- * Vérifie un fichier et renvoie { mime, name } ; lève une erreur 400 explicite sinon.
- * `only` restreint les types acceptés (ex. images pour une photo de profil).
+ * Checks a file and returns { mime, name }; throws an explicit 400 error otherwise.
+ * `only` restricts the accepted types (e.g. images for a profile photo).
  */
 export function inspectFile(buf, rawName, { only = null } = {}) {
   if (!buf.length) throw badRequest('Fichier vide');
-  if (EXECUTABLE.some((f) => f(buf))) throw badRequest('Fichier exécutable refusé');
+  if (EXECUTABLE.some((f) => f(buf))) throw badRequest('Executable file refused');
   const mime = sniffFile(buf, rawName);
-  if (!mime) throw badRequest('Type de fichier non autorisé (images, PDF, documents Office, zip, texte et CSV uniquement)');
-  if (only && !only.has(mime)) throw badRequest('Ce type de fichier n\'est pas accepté ici');
+  if (!mime) throw badRequest('File type not allowed (images, PDF, Office documents, zip, text and CSV only)');
+  if (only && !only.has(mime)) throw badRequest('This file type is not accepted here');
 
   const head = buf.subarray(0, 16384).toString('latin1');
   if (IMAGE_MIMES.has(mime)) {
-    if (ACTIVE_TEXT.test(head)) throw badRequest('Image refusée : contenu actif détecté'); // polyglotte image/HTML
+    if (ACTIVE_TEXT.test(head)) throw badRequest('Image refused: active content detected'); // image/HTML polyglot
     if (mime === 'image/png') {
       const d = pngSize(buf);
-      if (!d || d.w < 1 || d.h < 1 || d.w > MAX_PNG_SIDE || d.h > MAX_PNG_SIDE) throw badRequest('Image PNG invalide ou démesurée');
+      if (!d || d.w < 1 || d.h < 1 || d.w > MAX_PNG_SIDE || d.h > MAX_PNG_SIDE) throw badRequest('Invalid or oversized PNG image');
     }
   } else if (mime === 'application/pdf') {
-    if (PDF_ACTIVE.test(buf.toString('latin1'))) throw badRequest('PDF refusé : il contient du contenu actif (JavaScript, lancement de programme ou fichier embarqué)');
+    if (PDF_ACTIVE.test(buf.toString('latin1'))) throw badRequest('PDF refused: it contains active content (JavaScript, program launch or embedded file)');
   } else if (mime === 'application/zip' || mime.startsWith('application/vnd.openxmlformats')) {
     const s = buf.toString('latin1');
-    if (/vbaProject\.bin|activeX\d*\.(xml|bin)|\.docm|\.xlsm|\.pptm/i.test(s)) throw badRequest('Document refusé : il contient des macros ou des contrôles ActiveX');
-    if (ZIP_BAD_ENTRY.test(s)) throw badRequest('Archive refusée : elle contient un programme ou un script');
+    if (/vbaProject\.bin|activeX\d*\.(xml|bin)|\.docm|\.xlsm|\.pptm/i.test(s)) throw badRequest('Document refused: it contains macros or ActiveX controls');
+    if (ZIP_BAD_ENTRY.test(s)) throw badRequest('Archive refused: it contains a program or a script');
   } else if (mime === 'text/csv') {
     const t = buf.toString('utf8');
-    if (/(^|[,;\t\r\n])\s*["']?(=|@|[+-][A-Za-z(@])/.test(t)) throw badRequest('CSV refusé : une cellule commence par une formule (=, +, -, @)');
+    if (/(^|[,;\t\r\n])\s*["']?(=|@|[+-][A-Za-z(@])/.test(t)) throw badRequest('CSV refused: a cell starts with a formula (=, +, -, @)');
   } else if (mime === 'text/plain' && ACTIVE_TEXT.test(head)) {
-    throw badRequest('Texte refusé : contenu actif détecté');
+    throw badRequest('Text refused: active content detected');
   }
   return { mime, name: safeName(rawName, mime) };
 }
 
 /**
- * Analyse antivirus ClamAV (protocole INSTREAM de clamd). Facultative : sans CLAMD_HOST, aucune analyse n'est faite.
- * Configurée mais injoignable : on refuse l'envoi plutôt que d'accepter un fichier non analysé.
+ * ClamAV antivirus scan (clamd INSTREAM protocol). Optional: without CLAMD_HOST, no scan is done.
+ * Configured but unreachable: the upload is refused rather than accepting an unscanned file.
  */
 export async function scanFile(buf) {
   const host = process.env.CLAMD_HOST;
@@ -122,9 +122,9 @@ export async function scanFile(buf) {
       const len = Buffer.alloc(4); len.writeUInt32BE(chunk.length);
       sock.write(len); sock.write(chunk);
     }
-    sock.end(Buffer.alloc(4)); // fin du flux : longueur 0
+    sock.end(Buffer.alloc(4)); // end of stream: length 0
   }).catch(() => null);
-  if (verdict === null) throw new AppError(503, 'scan_unavailable', 'Analyse antivirus indisponible : fichier refusé par précaution');
-  if (/FOUND$/.test(verdict)) throw badRequest('Fichier refusé : l\'antivirus a détecté une menace');
-  if (!/OK$/.test(verdict)) throw new AppError(503, 'scan_unavailable', 'Analyse antivirus indisponible : fichier refusé par précaution');
+  if (verdict === null) throw new AppError(503, 'scan_unavailable', 'Antivirus scan unavailable: file refused as a precaution');
+  if (/FOUND$/.test(verdict)) throw badRequest('File refused: the antivirus detected a threat');
+  if (!/OK$/.test(verdict)) throw new AppError(503, 'scan_unavailable', 'Antivirus scan unavailable: file refused as a precaution');
 }

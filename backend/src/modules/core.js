@@ -56,7 +56,7 @@ export default async function coreRoutes(app) {
     let user = await one('SELECT id, email FROM users WHERE email=$1', [b.email]);
     let invited = false;
     if (!user) {
-      // Compte sans mot de passe : l'invite le definit via un lien a usage unique (valable 7 jours).
+      // Account without a password: the invitee sets one through a single-use link (valid 7 days).
       user = await one('INSERT INTO users(email, password_hash, display_name, email_verified) VALUES ($1,$2,$3,true) RETURNING id, email',
         [b.email, await hashPassword(randomToken(24)), b.displayName ?? b.email.split('@')[0]]);
       const token = randomToken(32);
@@ -80,11 +80,11 @@ export default async function coreRoutes(app) {
     }).parse(req.body);
     const target = await one('SELECT role FROM memberships WHERE user_id=$1 AND org_id=$2', [userId, req.auth.orgId]);
     if (!target) throw notFound('Membre introuvable');
-    // Seul un owner peut toucher a un owner ou en creer un (pas d'escalade de privileges).
-    if ((target.role === 'owner' || b.role === 'owner') && req.auth.role !== 'owner') throw forbidden('Reserve aux proprietaires');
+    // Only an owner can touch an owner or create one (no privilege escalation).
+    if ((target.role === 'owner' || b.role === 'owner') && req.auth.role !== 'owner') throw forbidden('Owners only');
     if (b.role && target.role === 'owner' && b.role !== 'owner') {
       const owners = await one(`SELECT count(*)::int AS n FROM memberships WHERE org_id=$1 AND role='owner'`, [req.auth.orgId]);
-      if (owners.n <= 1) throw badRequest('Il doit rester au moins un proprietaire');
+      if (owners.n <= 1) throw badRequest('At least one owner must remain');
     }
     const m = await one(
       `UPDATE memberships SET role=coalesce($3,role), skills=coalesce($4,skills), languages=coalesce($5,languages), timezone=coalesce($6,timezone)
@@ -99,10 +99,10 @@ export default async function coreRoutes(app) {
     const { userId } = z.object({ userId: uuid }).parse(req.params);
     const target = await one('SELECT role FROM memberships WHERE user_id=$1 AND org_id=$2', [userId, req.auth.orgId]);
     if (!target) throw notFound();
-    if (target.role === 'owner' && req.auth.role !== 'owner') throw forbidden('Reserve aux proprietaires');
+    if (target.role === 'owner' && req.auth.role !== 'owner') throw forbidden('Owners only');
     if (target.role === 'owner') {
       const owners = await one(`SELECT count(*)::int AS n FROM memberships WHERE org_id=$1 AND role='owner'`, [req.auth.orgId]);
-      if (owners.n <= 1) throw badRequest('Impossible de retirer le dernier proprietaire');
+      if (owners.n <= 1) throw badRequest('The last owner cannot be removed');
     }
     await query('DELETE FROM memberships WHERE user_id=$1 AND org_id=$2', [userId, req.auth.orgId]);
     await query('UPDATE tickets SET assignee_id=NULL WHERE assignee_id=$1 AND org_id=$2', [userId, req.auth.orgId]);
@@ -144,11 +144,11 @@ export default async function coreRoutes(app) {
     return c;
   });
 
-  // ---------------- Base de connaissances ----------------
+  // ---------------- Knowledge base ----------------
   app.get('/kb', { preHandler: app.guard('viewer') }, async (req) => {
     const { q, lang } = z.object({ q: z.string().max(200).optional(), lang: z.enum(['fr', 'en', 'es', 'de']).optional() }).parse(req.query);
-    // La langue d'un article est detectee a la lecture : elle vaut aussi pour les articles ajoutes a la main ou synchronises
-    // depuis Confluence. `?lang=` ne garde que les articles dans cette langue (l'interface affiche la sienne par defaut).
+    // An article's language is detected at read time: it also applies to articles added by hand or synchronised
+    // from Confluence. `?lang=` only keeps the articles in that language (the interface shows its own by default).
     const langOf = (title, text) => detectLang(`${title} ${String(text ?? '').slice(0, 500)}`);
     const keep = (a) => !lang || a.lang === lang;
     if (q) return { articles: (await searchKb(req.auth.orgId, q, 20)).map((a) => ({ id: a.id, title: a.title, url: a.url, score: a.score, excerpt: excerpt(a.body, 200), lang: langOf(a.title, a.body) })).filter(keep) };
@@ -228,7 +228,7 @@ export default async function coreRoutes(app) {
     return { ok: true };
   });
 
-  // ---------------- Deploiements (alimentent la detection de regressions) ----------------
+  // ---------------- Deployments (feed the regression detection) ----------------
   app.get('/deploys', { preHandler: app.guard('viewer') }, async (req) => ({
     deploys: await many('SELECT * FROM deploys WHERE org_id=$1 ORDER BY deployed_at DESC LIMIT 100', [req.auth.orgId]),
   }));
@@ -258,7 +258,7 @@ export default async function coreRoutes(app) {
   // ---------------- Recherche globale ----------------
   app.get('/search', { preHandler: app.guard('viewer') }, async (req) => {
     const { q } = z.object({ q: z.string().trim().min(2).max(200) }).parse(req.query);
-    // Recherche tolérante : mots entiers (plein texte), mots INCOMPLETS (« factur » trouve « facturation ») et fautes légères (trigrammes).
+    // Tolerant search: whole words (full text), PARTIAL words ("factur" finds "facturation") and light typos (trigrams).
     const org = req.auth.orgId, uid = req.auth.userId;
     const like = `%${q.replace(/[\\%_]/g, '\\$&')}%`;
     const [tickets, customers, members, channels, messages, kbHits, kbTitles] = await Promise.all([
@@ -269,7 +269,7 @@ export default async function coreRoutes(app) {
       many(`SELECT u.id, u.display_name, u.email FROM memberships m JOIN users u ON u.id=m.user_id
              WHERE m.org_id=$1 AND u.disabled=false AND (u.display_name ILIKE $2 OR u.email::text ILIKE $2) ORDER BY u.display_name LIMIT 5`, [org, like]),
       many(`SELECT id, name FROM chat_channels WHERE org_id=$1 AND kind='channel' AND name ILIKE $2 ORDER BY name LIMIT 5`, [org, like]),
-      // Messages : salons de l'organisation + messages directs dont l'utilisateur fait partie (jamais ceux des autres).
+      // Messages: the organization's channels + the direct messages the user is part of (never other people's).
       many(`SELECT m.id, m.channel_id, left(m.body, 140) AS body, m.body_i18n, c.kind, c.name, u.display_name AS author
               FROM chat_messages m JOIN chat_channels c ON c.id=m.channel_id LEFT JOIN users u ON u.id=m.author_id
              WHERE c.org_id=$1 AND (c.kind='channel' OR split_part(c.dm_key, ':', 1)=$3 OR split_part(c.dm_key, ':', 2)=$3) AND (m.body ILIKE $2 OR m.body_i18n::text ILIKE $2)

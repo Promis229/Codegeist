@@ -4,12 +4,12 @@ import { audit } from '../lib/audit.js';
 import { badRequest, notFound } from '../lib/errors.js';
 import { IMAGE_MIMES, inspectFile, scanFile } from '../lib/upload.js';
 
-const MAX_AVATAR = 600 * 1024; // le navigateur redimensionne en 256 px : une photo normale pèse ~30 Ko
+const MAX_AVATAR = 600 * 1024; // the browser resizes to 256 px: a normal photo weighs ~30 KB
 
 export default async function profileRoutes(app) {
   const guard = { preHandler: app.guard('viewer') };
 
-  // Téléverser ou remplacer sa photo : mêmes contrôles que les pièces jointes, mais images raster uniquement.
+  // Upload or replace one's photo: same checks as the attachments, but raster images only.
   app.put('/me/avatar', { ...guard, bodyLimit: 1_500_000 }, async (req) => {
     const { data } = z.object({ data: z.string().min(16).max(1_000_000) }).parse(req.body);
     const buf = Buffer.from(data, 'base64');
@@ -33,7 +33,7 @@ export default async function profileRoutes(app) {
     return { ok: true };
   });
 
-  // Lecture : soi-même ou un collègue d'une organisation commune (les photos ne sont jamais publiques).
+  // Read: oneself or a colleague of a shared organization (photos are never public).
   app.get('/users/:id/avatar', guard, async (req, reply) => {
     const { id } = z.object({ id: z.string().uuid() }).parse(req.params);
     if (id !== req.auth.userId) {

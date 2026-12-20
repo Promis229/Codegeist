@@ -12,20 +12,20 @@ export function safeEqual(a, b) {
   return crypto.timingSafeEqual(ba, bb);
 }
 
-// ---------- Chiffrement au repos : trousseau de cles, sous-cle par usage, rotation sans interruption ----------
-/** Empreinte publique d'une cle (identifiant de cle) : ne revele rien de la cle elle-meme. */
+// ---------- Encryption at rest: key ring, one sub-key per use, rotation without downtime ----------
+/** Public fingerprint of a key (key id): reveals nothing about the key itself. */
 export const keyId = (key) => crypto.createHash('sha256').update('kairos-kid').update(key).digest('hex').slice(0, 8);
 
 const primary = { id: keyId(env.encryptionKey), key: env.encryptionKey };
 const keyring = new Map([[primary.id, primary.key], ...env.previousEncryptionKeys.map((k) => [keyId(k), k])]);
 
-/** Sous-cle propre a chaque usage (HKDF) : un secret TOTP ne peut jamais etre dechiffre comme un secret de webhook. */
+/** Sub-key specific to each use (HKDF): a TOTP secret can never be decrypted as a webhook secret. */
 const subKey = (key, context) => Buffer.from(crypto.hkdfSync('sha256', key, Buffer.alloc(0), `kairos/${context}`, 32));
 
 /**
  * AES-256-GCM, format v2 : v2.<kid>.<iv>.<tag>.<ciphertext> (base64url).
- * `context` (ex. "totp", "webhook", "pii") derive la sous-cle ET authentifie le contexte (AAD).
- * Un blob copie d'une colonne a une autre est donc rejete : le dechiffrement echoue.
+ * `context` (e.g. "totp", "webhook", "pii") derives the sub-key AND authenticates the context (AAD).
+ * A blob copied from one column to another is therefore rejected: decryption fails.
  */
 export function encrypt(plain, context = 'default') {
   const iv = crypto.randomBytes(12);
@@ -47,10 +47,10 @@ export function decrypt(blob, context = 'default') {
   if (parts[0] === 'v2' && parts.length === 5) {
     const [, kid, iv, tag, ct] = parts;
     const key = keyring.get(kid);
-    if (!key) throw new Error(`cle de chiffrement inconnue (${kid}) : ajouter l'ancienne cle a ENCRYPTION_KEYS_PREVIOUS`);
+    if (!key) throw new Error(`unknown encryption key (${kid}): add the old key to ENCRYPTION_KEYS_PREVIOUS`);
     return open(key, iv, tag, ct, { subkey: context, aad: `${kid}|${context}` });
   }
-  if (parts[0] === 'v1' && parts.length === 4) { // ancien format : cle brute, sans contexte. Lisible, mais re-chiffre par la rotation.
+  if (parts[0] === 'v1' && parts.length === 4) { // legacy format: raw key, no context. Readable, but re-encrypted by the rotation.
     const [, iv, tag, ct] = parts;
     let last;
     for (const key of keyring.values()) {
@@ -61,7 +61,7 @@ export function decrypt(blob, context = 'default') {
   throw new Error('format chiffre inconnu');
 }
 
-/** Vrai si le blob n'est pas deja chiffre avec la cle principale et le format courant (a re-chiffrer). */
+/** True if the blob is not already encrypted with the main key and the current format (to be re-encrypted). */
 export const needsRotation = (blob) => !String(blob).startsWith(`v2.${primary.id}.`);
 export const currentKeyId = () => primary.id;
 
@@ -104,7 +104,7 @@ export function totpAt(secretB32, timeMs = Date.now(), step = 30, digits = 6) {
   return String(code % 10 ** digits).padStart(digits, '0');
 }
 
-/** Accepte la fenetre courante +/- 1 pas (derive d'horloge). */
+/** Accepts the current window +/- 1 step (clock drift). */
 export function verifyTotp(secretB32, token, timeMs = Date.now()) {
   if (!/^\d{6}$/.test(String(token))) return false;
   for (const drift of [-1, 0, 1]) {
@@ -116,8 +116,8 @@ export function verifyTotp(secretB32, token, timeMs = Date.now()) {
 export const newRecoveryCodes = (n = 8) =>
   Array.from({ length: n }, () => crypto.randomBytes(5).toString('hex').match(/.{5}/g).join('-'));
 
-// ---------- Chaine de hachage du journal d'audit ----------
-/** JSON canonique (cles triees recursivement) : indispensable car jsonb reordonne les cles a la relecture. */
+// ---------- Hash chain of the audit log ----------
+/** Canonical JSON (keys sorted recursively): essential because jsonb reorders keys when read back. */
 export function canonical(v) {
   if (Array.isArray(v)) return `[${v.map(canonical).join(',')}]`;
   if (v && typeof v === 'object') return `{${Object.keys(v).sort().map((k) => `${JSON.stringify(k)}:${canonical(v[k])}`).join(',')}}`;

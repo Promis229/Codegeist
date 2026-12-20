@@ -56,31 +56,31 @@ describe('File checks: the type comes from the content, not the name', () => {
   });
   it('refuses a script disguised as an image, SVG and HTML', () => {
     for (const [name, buf] of [['x.png', Buffer.from('<script>alert(1)</script>')], ['x.svg', Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" onload="alert(1)"/>')], ['x.html', Buffer.from('<html><script>1</script></html>')], ['x.js', Buffer.from('alert(1)')]]) {
-      assert.throws(() => inspectFile(buf, name), /autorisé|actif/, name);
+      assert.throws(() => inspectFile(buf, name), /not allowed|active/, name);
     }
   });
   it('refuses executables, whatever their name', () => {
-    assert.throws(() => inspectFile(EXE, 'photo.png'), /exécutable/);
-    assert.throws(() => inspectFile(ELF, 'doc.pdf'), /exécutable/);
-    assert.throws(() => inspectFile(Buffer.from('#!/bin/sh\nrm -rf /\n'), 'notes.txt'), /exécutable/);
+    assert.throws(() => inspectFile(EXE, 'photo.png'), /Executable/);
+    assert.throws(() => inspectFile(ELF, 'doc.pdf'), /Executable/);
+    assert.throws(() => inspectFile(Buffer.from('#!/bin/sh\nrm -rf /\n'), 'notes.txt'), /Executable/);
   });
   it('refuses polyglot images (image + HTML) and oversized PNGs', () => {
-    assert.throws(() => inspectFile(Buffer.concat([Buffer.from('GIF89a'), Buffer.from('<script>alert(1)</script>')]), 'a.gif'), /actif/);
+    assert.throws(() => inspectFile(Buffer.concat([Buffer.from('GIF89a'), Buffer.from('<script>alert(1)</script>')]), 'a.gif'), /active/);
     const huge = Buffer.from(PNG); huge.writeUInt32BE(60000, 16);
-    assert.throws(() => inspectFile(huge, 'a.png'), /démesurée|invalide/);
+    assert.throws(() => inspectFile(huge, 'a.png'), /oversized|Invalid/);
   });
   it('refuses PDFs with active content but accepts a plain PDF', () => {
-    assert.throws(() => inspectFile(PDF_JS, 'a.pdf'), /contenu actif/);
+    assert.throws(() => inspectFile(PDF_JS, 'a.pdf'), /active content/);
     assert.equal(inspectFile(PDF_OK, 'a.pdf').mime, 'application/pdf');
   });
   it('refuses Office macros and archives containing a program', () => {
     assert.throws(() => inspectFile(zip(['word/vbaProject.bin']), 'a.docx'), /macros/);
-    assert.throws(() => inspectFile(zip(['docs/readme.txt', 'setup.exe']), 'a.zip'), /programme/);
+    assert.throws(() => inspectFile(zip(['docs/readme.txt', 'setup.exe']), 'a.zip'), /program/);
     assert.equal(inspectFile(zip(['docs/readme.txt']), 'a.zip').mime, 'application/zip');
   });
   it('refuses CSVs that start a formula, accepts a normal CSV (even with negative numbers)', () => {
-    assert.throws(() => inspectFile(Buffer.from('nom,total\nx,=cmd|\' /c calc\'!A1\n'), 'a.csv'), /formule/);
-    assert.throws(() => inspectFile(Buffer.from('a\n@SUM(1+1)\n'), 'a.csv'), /formule/);
+    assert.throws(() => inspectFile(Buffer.from('nom,total\nx,=cmd|\' /c calc\'!A1\n'), 'a.csv'), /formula/);
+    assert.throws(() => inspectFile(Buffer.from('a\n@SUM(1+1)\n'), 'a.csv'), /formula/);
     assert.equal(inspectFile(Buffer.from('jour,delta\nlundi,-5\nmardi,12\n'), 'a.csv').mime, 'text/csv');
   });
   it('sanitises the name: no path, no direction override, extension aligned with the content', () => {

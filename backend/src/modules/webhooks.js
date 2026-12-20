@@ -19,24 +19,24 @@ export function verifySignature(secret, header, body, toleranceSec = 300, now = 
   return hmac(secret, `${m[1]}.${body}`) === m[2];
 }
 
-/** File un evenement pour chaque webhook abonne de l'organisation. */
+/** Queues an event for every subscribed webhook of the organization. */
 export async function emit(orgId, event, payload) {
   const hooks = await many('SELECT id FROM webhooks WHERE org_id=$1 AND active=true AND ($2 = ANY(events) OR \'*\' = ANY(events))', [orgId, event]);
   for (const h of hooks) {
     await query('INSERT INTO webhook_deliveries(webhook_id, event, payload) VALUES ($1,$2,$3)', [h.id, event, JSON.stringify({ event, orgId, at: new Date().toISOString(), data: payload })]);
   }
-  // Connecteurs first-party (Trello...) : jamais bloquants, jamais une cause d'echec de l'ecriture d'origine.
+  // First-party connectors (Trello...): never blocking, never a cause of failure of the original write.
   await dispatch(orgId, event, payload).catch(() => {});
 }
 
 const BACKOFF_SEC = [30, 120, 600, 3600, 6 * 3600];
 
-// Le worker traite TOUTES les organisations : il s'execute hors de tout contexte d'organisation (donc hors RLS), jamais sous celui de la requete qui l'a declenche.
+// The worker handles ALL organizations: it runs outside any organization context (hence outside RLS), never under that of the request that triggered it.
 export const deliverDue = (limit = 20, log = console) => tenantStore.run({ orgId: null }, () => deliverBatch(limit, log));
 
 async function deliverBatch(limit, log) {
-  // Bail atomique : chaque livraison est reservee 2 minutes par UN seul worker (SKIP LOCKED dans une seule instruction).
-  // Sans cela, deux instances serverless simultanees enverraient le meme evenement deux fois.
+  // Atomic lease: each delivery is reserved for 2 minutes by ONE worker only (SKIP LOCKED in a single statement).
+  // Without it, two simultaneous serverless instances would send the same event twice.
   const due = await many(
     `WITH picked AS (
        SELECT d.id FROM webhook_deliveries d JOIN webhooks w ON w.id=d.webhook_id
@@ -51,7 +51,7 @@ async function deliverBatch(limit, log) {
     try {
       const body = JSON.stringify(d.payload);
       const ts = Math.floor(Date.now() / 1000);
-      // safePost verifie l'URL, puis chaque adresse resolue au moment de la connexion (anti DNS-rebinding), sans redirection.
+      // safePost checks the URL, then every address resolved at connection time (anti DNS-rebinding), with no redirect.
       const res = await safePost(d.url, {
         timeoutMs: 8000,
         headers: { 'Content-Type': 'application/json', 'Kairos-Event': d.event, 'Kairos-Delivery': d.id, 'Kairos-Signature': signPayload(decrypt(d.secret_enc, 'webhook'), ts, body) },
@@ -93,7 +93,7 @@ export default async function webhookRoutes(app) {
     );
     await audit(req.auth.orgId, req.auth.userId, 'webhook.created', 'webhook', w.id, { url: b.url });
     reply.code(201);
-    return { ...w, secret }; // montre une seule fois
+    return { ...w, secret }; // shown only once
   });
 
   app.delete('/webhooks/:id', { preHandler: app.guard('admin') }, async (req) => {
@@ -116,7 +116,7 @@ export default async function webhookRoutes(app) {
     };
   });
 
-  // File des lettres mortes : rejouer manuellement une livraison abandonnee.
+  // Dead-letter queue: manually replay an abandoned delivery.
   app.post('/webhooks/deliveries/:id/replay', { preHandler: app.guard('admin') }, async (req) => {
     const { id } = z.object({ id: z.string().uuid() }).parse(req.params);
     const r = await query(

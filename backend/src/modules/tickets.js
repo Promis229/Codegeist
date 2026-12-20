@@ -12,7 +12,7 @@ const STATUS = ['open', 'pending', 'resolved', 'closed'];
 const PRIORITY = ['low', 'medium', 'high', 'critical'];
 
 // ---------------- Helpers metier ----------------
-/** Choisit un agent selon une strategie : uuid | least_loaded | skill:<x> | lang_match. */
+/** Picks an agent according to a strategy: uuid | least_loaded | skill:<x> | lang_match. */
 export async function pickAssignee(db, orgId, ticket, strategy = 'least_loaded') {
   if (/^[0-9a-f-]{36}$/i.test(strategy)) {
     const ok = await db.one('SELECT 1 FROM memberships WHERE org_id=$1 AND user_id=$2', [orgId, strategy]);
@@ -57,7 +57,7 @@ async function vaultTokenizer(db, orgId, ticketId) {
 
 const shouldShield = async (orgId) => {
   const o = await one('SELECT settings FROM orgs WHERE id=$1', [orgId]);
-  return o?.settings?.piiShield !== false; // actif par defaut
+  return o?.settings?.piiShield !== false; // enabled by default
 };
 
 async function logEvent(db, ticketId, type, actor, data = {}) {
@@ -73,7 +73,7 @@ export async function createTicket(orgId, input, actor = null) {
     let customer = null;
     if (input.customerEmail) {
       customer = await db.one(
-        // Le nom n'est ecrase que s'il est fourni explicitement : jamais par un nom devine depuis l'email.
+        // The name is only overwritten when explicitly provided: never by a name guessed from the e-mail.
         `INSERT INTO customers(org_id, email, name, company) VALUES ($1::uuid, $2::citext, coalesce($3::text, split_part($2::text,'@',1)), $4::text)
          ON CONFLICT (org_id, email) DO UPDATE SET name = coalesce($3::text, customers.name), company = coalesce($4::text, customers.company) RETURNING *`,
         [orgId, input.customerEmail.toLowerCase(), input.customerName ?? null, input.company ?? null],
@@ -84,7 +84,7 @@ export async function createTicket(orgId, input, actor = null) {
       const v = await vaultTokenizer(db, orgId, id);
       const t = redactPII(title, v.tokenFor), b = redactPII(body, v.tokenFor);
       title = t.text; body = b.text; redacted = t.findings.length + b.findings.length > 0;
-      flushVault = v.flush; // le coffre reference le ticket : on l'ecrit apres l'insertion (cle etrangere)
+      flushVault = v.flush; // the vault references the ticket: it is written after the insertion (foreign key)
     }
     const text = `${title}\n${body}`;
     const lang = input.lang ?? detectLang(text);
@@ -138,11 +138,11 @@ export async function addComment(orgId, ticketId, { body, internal = false, auth
     const patch = [];
     // Premiere reponse publique d'un agent => horodatage SLA.
     if (!authorIsCustomer && !internal && !t.first_response_at) patch.push('first_response_at = now()');
-    // Un client qui repond sur un ticket resolu le rouvre (signal de regression).
+    // A customer who replies on a resolved ticket reopens it (regression signal).
     let reopened = false;
     if (authorIsCustomer && ['resolved', 'closed'].includes(t.status)) { patch.push("status='open'", 'reopened_count = reopened_count + 1', 'resolved_at = NULL'); reopened = true; }
     if (authorIsCustomer) {
-      // La frustration du ticket suit la derniere parole du client, lissee.
+      // The ticket's frustration follows the customer's latest words, smoothed.
       patch.push(`frustration = least(1, greatest(0, 0.6 * ${frustration(text)} + 0.4 * frustration))`, `sentiment = 0.6 * ${s} + 0.4 * sentiment`);
     }
     if (patch.length) await db.query(`UPDATE tickets SET ${patch.join(', ')} WHERE id=$1`, [ticketId]);
@@ -295,7 +295,7 @@ export default async function ticketRoutes(app) {
     return { ok: true };
   });
 
-  // Lien de suivi public : jeton opaque (hache en base), expiration, revocable.
+  // Public tracking link: opaque token (hashed in the database), expiry, revocable.
   app.post('/tickets/:id/share', { preHandler: app.guard('agent') }, async (req, reply) => {
     const { id } = z.object({ id: z.string().uuid() }).parse(req.params);
     const { days } = z.object({ days: z.number().int().min(1).max(60).default(14) }).parse(req.body ?? {});
@@ -313,7 +313,7 @@ export default async function ticketRoutes(app) {
          FROM tickets t LEFT JOIN customers c ON c.id=t.customer_id WHERE t.org_id=$1 ORDER BY t.created_at DESC LIMIT 10000`,
       [req.auth.orgId],
     );
-    // Protection contre l'injection de formules (CSV injection) : prefixe les cellules dangereuses.
+    // Protection against formula injection (CSV injection): prefixes the dangerous cells.
     const esc = (v) => {
       let s = v instanceof Date ? v.toISOString() : String(v ?? '');
       if (/^[=+\-@\t\r]/.test(s)) s = `'${s}`;

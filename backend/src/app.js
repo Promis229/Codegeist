@@ -37,13 +37,13 @@ export async function buildApp({ logger = !env.isTest } = {}) {
     allowedHeaders: ['Authorization', 'Content-Type', 'X-Lang'],
     maxAge: 600,
   });
-  // Limite globale en memoire ; les routes sensibles (`distributed: true`) comptent dans PostgreSQL, partage entre instances.
+  // Global in-memory limit; the sensitive routes (`distributed: true`) count in PostgreSQL, shared between instances.
   await app.register(rateLimit, { global: true, max: env.isTest ? 10_000 : 300, timeWindow: '1 minute', store: PgRateStore });
 
   if (!env.isProd) {
     await app.register(swagger, {
       openapi: {
-        info: { title: 'Kairos API', version: '1.0.0', description: 'Copilote de support contextuel pour Jira Service Management' },
+        info: { title: 'Kairos API', version: '1.0.0', description: 'Contextual support copilot for Jira Service Management' },
         components: { securitySchemes: { bearer: { type: 'http', scheme: 'bearer' } } },
         security: [{ bearer: [] }],
       },
@@ -51,16 +51,16 @@ export async function buildApp({ logger = !env.isTest } = {}) {
     await app.register(swaggerUi, { routePrefix: '/docs' });
   }
 
-  // Un contexte d'organisation par requete HTTP (rempli apres authentification) : voir db/tenant.js.
+  // One organization context per HTTP request (filled after authentication): see db/tenant.js.
   app.addHook('onRequest', (req, reply, done) => tenantStore.run({ orgId: null }, done));
   await app.register(authPlugin);
 
-  // Les API n'ont besoin d'aucune fonctionnalite du navigateur : on les coupe toutes (defense en profondeur).
+  // The APIs need no browser feature: we switch them all off (defence in depth).
   app.addHook('onSend', async (req, reply) => {
     reply.header('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()');
   });
 
-  // RFC 9116 : ou signaler une vulnerabilite.
+  // RFC 9116: where to report a vulnerability.
   app.get('/.well-known/security.txt', async (req, reply) => reply.type('text/plain; charset=utf-8').send([
     'Contact: https://github.com/Promis229/Codegeist/security/advisories/new',
     'Expires: 2027-12-01T00:00:00.000Z',

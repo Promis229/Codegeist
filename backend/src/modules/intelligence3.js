@@ -9,16 +9,16 @@ import { logPrediction } from './ml.js';
 import { localParts } from './intelligence2.js';
 
 /**
- * Intelligence, deuxieme vague : 23 analyses supplementaires, toutes sans LLM (statistiques, recherche lexicale, graphes).
- * Chaque reponse est structuree (codes + nombres) : le client l'affiche dans sa langue, rien de redige en dur ici.
- *   26 triage de priorite (Bayes naif)        27 ETA par cas similaires          28 sante d'un client dans le temps
- *   29 recommandation d'assignation           30 cartographie des sujets         31 prevision de vidage du backlog (Monte Carlo)
- *   32 grappes de doublons                    33 effort client                   34 coaching d'agent
- *   35 demandes zombies                       36 prevision de capacite           37 trous de couverture horaire
- *   38 impact reel des articles               39 risque de deploiement           40 composants qui en entrainent d'autres
- *   41 segments de clients (k-means)          42 prochaine meilleure action      43 macros a creer
- *   44 bascule de ton dans un fil             45 resume extractif (TextRank)     46 facteur bus
- *   47 equite de traitement                   48 audit de fuites de donnees personnelles
+ * Intelligence, second wave: 23 additional analyses, all without an LLM (statistics, lexical search, graphs).
+ * Each response is structured (codes + numbers): the client displays it in its language, nothing is hard-written here.
+ *   26 priority triage (naive Bayes)          27 ETA from similar cases          28 customer health over time
+ *   29 assignment recommendation              30 topic map                       31 backlog drain forecast (Monte Carlo)
+ *   32 duplicate clusters                     33 customer effort                 34 agent coaching
+ *   35 zombie requests                        36 capacity forecast               37 coverage gaps
+ *   38 real article impact                    39 deployment risk                 40 components that drag others
+ *   41 customer segments (k-means)            42 next best action                43 macros to create
+ *   44 tone shift in a thread                 45 extractive summary (TextRank)   46 bus factor
+ *   47 fairness of treatment                  48 personal data leak audit
  */
 
 const uuid = z.string().uuid();
@@ -27,7 +27,7 @@ const HOUR = 3_600_000;
 const PRIO_W = { low: 1, medium: 2, high: 3, critical: 4 };
 const TIER_W = { standard: 0, premium: 0.5, enterprise: 1 };
 
-/** PRNG deterministe (mulberry32) : memes entrees => memes resultats, donc testable et explicable. */
+/** Deterministic PRNG (mulberry32): same inputs => same results, hence testable and explainable. */
 function rng(seed = 1234) {
   return () => { seed |= 0; seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 }
@@ -62,11 +62,11 @@ export default async function intelligence3Routes(app) {
   const org = (req) => req.auth.orgId;
 
   // ======================================================================
-  // 26. Triage de priorite : Bayes naif multinomial entraine sur VOS tickets, avec les mots qui decident
+  // 26. Priority triage: multinomial naive Bayes trained on YOUR tickets, with the deciding words
   // ======================================================================
   app.post('/intel/triage/priority', agent, async (req) => {
     const { title, body, ticketId } = z.object({ title: z.string().min(3).max(300), body: z.string().max(20000).default(''), ticketId: uuid.optional() }).parse(req.body);
-    // 1) modele entraine (service Kairos Brain) s'il repond ; 2) sinon Bayes naif entraine a la volee sur vos tickets.
+    // 1) trained model (Kairos Brain service) if it answers; 2) otherwise naive Bayes trained on the fly on your tickets.
     const brain = await mlCall('/v1/predict/triage', { title: scrub(title), body: scrub(body.slice(0, 4000)) });
     if (brain?.priority?.probabilities) {
       const p = brain.priority.probabilities;
@@ -95,7 +95,7 @@ export default async function intelligence3Routes(app) {
   });
 
   // ======================================================================
-  // 27. ETA par cas similaires : quantiles ponderes des durees de resolution des tickets proches
+  // 27. ETA from similar cases: weighted quantiles of the resolution times of close tickets
   // ======================================================================
   app.get('/intel/tickets/:id/eta', agent, async (req) => {
     const { id } = z.object({ id: uuid }).parse(req.params);
@@ -119,7 +119,7 @@ export default async function intelligence3Routes(app) {
   });
 
   // ======================================================================
-  // 28. Sante d'un client dans le temps : tendance du ton sur ses demandes, redressement detecte
+  // 28. Customer health over time: tone trend across their requests, recovery detected
   // ======================================================================
   app.get('/intel/customers/:id/health', agent, async (req) => {
     const { id } = z.object({ id: uuid }).parse(req.params);
@@ -161,7 +161,7 @@ export default async function intelligence3Routes(app) {
   });
 
   // ======================================================================
-  // 30. Cartographie des sujets : TF-IDF + regroupement par meneur, mots-cles et indicateurs par sujet
+  // 30. Topic map: TF-IDF + leader clustering, keywords and indicators per topic
   // ======================================================================
   app.get('/intel/topics', agent, async (req) => {
     const rows = await many(`SELECT id, key, title, body, status, frustration, created_at FROM tickets WHERE org_id=$1 AND created_at > now() - interval '60 days' ORDER BY created_at DESC LIMIT 600`, [org(req)]);
@@ -183,7 +183,7 @@ export default async function intelligence3Routes(app) {
   });
 
   // ======================================================================
-  // 31. Prevision de vidage du backlog : Monte Carlo sur le debit et les arrivees reels (bootstrap)
+  // 31. Backlog drain forecast: Monte Carlo on the real throughput and arrivals (bootstrap)
   // ======================================================================
   app.get('/intel/backlog/forecast', agent, async (req) => {
     const days = await many(
@@ -207,7 +207,7 @@ export default async function intelligence3Routes(app) {
   });
 
   // ======================================================================
-  // 32. Grappes de doublons parmi les demandes ouvertes (union-find sur la similarite MinHash)
+  // 32. Duplicate clusters among open requests (union-find on MinHash similarity)
   // ======================================================================
   app.get('/intel/duplicates/clusters', agent, async (req) => {
     const rows = await many(`SELECT t.id, t.key, t.title, t.minhash, t.created_at, t.customer_id FROM tickets t WHERE t.org_id=$1 AND t.status IN ('open','pending') ORDER BY t.created_at LIMIT 400`, [org(req)]);
@@ -222,7 +222,7 @@ export default async function intelligence3Routes(app) {
   });
 
   // ======================================================================
-  // 33. Effort client : allers-retours, reassignations, reouvertures et plus longue attente
+  // 33. Customer effort: back-and-forth, reassignments, reopenings and longest wait
   // ======================================================================
   app.get('/intel/effort', agent, async (req) => {
     const rows = await many(
@@ -240,7 +240,7 @@ export default async function intelligence3Routes(app) {
   });
 
   // ======================================================================
-  // 34. Coaching d'agent : metriques de ses reponses comparees a la mediane de l'equipe
+  // 34. Agent coaching: metrics of their replies compared with the team median
   // ======================================================================
   const replyMetrics = (replies) => {
     const n = replies.length || 1; const words = replies.map((b) => (b.match(/\S+/g) ?? []).length);
@@ -272,7 +272,7 @@ export default async function intelligence3Routes(app) {
   });
 
   // ======================================================================
-  // 35. Demandes zombies : inactives, avec la suite logique (relancer, repondre, cloturer, assigner)
+  // 35. Zombie requests: inactive, with the logical next step (chase, reply, close, assign)
   // ======================================================================
   app.get('/intel/stale', agent, async (req) => {
     const rows = await many(
@@ -292,7 +292,7 @@ export default async function intelligence3Routes(app) {
   });
 
   // ======================================================================
-  // 36. Prevision de capacite : profil hebdomadaire x tendance recente, intervalle a 80 %, besoin en agents
+  // 36. Capacity forecast: weekly profile x recent trend, 80 % interval, agents needed
   // ======================================================================
   app.get('/intel/capacity/forecast', agent, async (req) => {
     const hist = await many(
@@ -313,7 +313,7 @@ export default async function intelligence3Routes(app) {
   });
 
   // ======================================================================
-  // 37. Trous de couverture : carte heure x jour des arrivees et du delai de premiere reponse (UTC)
+  // 37. Coverage gaps: hour x day map of arrivals and first-response time (UTC)
   // ======================================================================
   app.get('/intel/coverage/gaps', agent, async (req) => {
     const rows = await many(
@@ -329,7 +329,7 @@ export default async function intelligence3Routes(app) {
   });
 
   // ======================================================================
-  // 38. Impact reel des articles : resolution des tickets qui les utilisent vs tickets comparables qui ne les utilisent pas
+  // 38. Real article impact: resolution of the tickets that use them vs comparable tickets that do not
   // ======================================================================
   app.get('/intel/kb/impact', agent, async (req) => {
     const rows = await many(
@@ -350,7 +350,7 @@ export default async function intelligence3Routes(app) {
   });
 
   // ======================================================================
-  // 39. Risque de deploiement : historique de regressions du composant, jour, charge actuelle, meilleure fenetre
+  // 39. Deployment risk: the component's regression history, day, current load, best window
   // ======================================================================
   app.get('/intel/deploys/risk', agent, async (req) => {
     const { component } = z.object({ component: z.string().min(1).max(60) }).parse(req.query);
@@ -371,7 +371,7 @@ export default async function intelligence3Routes(app) {
   });
 
   // ======================================================================
-  // 40. Composants qui en entrainent d'autres : correlation croisee a retard (0 a 3 jours)
+  // 40. Components that drag others: lagged cross-correlation (0 to 3 days)
   // ======================================================================
   app.get('/intel/components/lead-lag', agent, async (req) => {
     const rows = await many(`SELECT component, created_at::date AS day, count(*)::int AS n FROM tickets WHERE org_id=$1 AND component IS NOT NULL AND created_at > now() - interval '60 days' GROUP BY 1,2`, [org(req)]);
@@ -389,7 +389,7 @@ export default async function intelligence3Routes(app) {
   });
 
   // ======================================================================
-  // 41. Segments de clients : k-means (k=4, initialisation deterministe) sur recence, frequence, gravite, ton
+  // 41. Customer segments: k-means (k=4, deterministic initialisation) on recency, frequency, severity, tone
   // ======================================================================
   app.get('/intel/customers/segments', agent, async (req) => {
     const rows = await many(
@@ -400,8 +400,8 @@ export default async function intelligence3Routes(app) {
     const raw = rows.map((r) => [r.recency, r.freq, Number(r.severity), Number(r.tone)]);
     const mu = [0, 1, 2, 3].map((j) => mean(raw.map((x) => x[j]))), sd = [0, 1, 2, 3].map((j) => stddev(raw.map((x) => x[j])) || 1);
     const X = raw.map((x) => x.map((v, j) => (v - mu[j]) / sd[j]));
-    // Initialisation "farthest-point" deterministe : on part du client le plus proche de la moyenne, puis on ajoute
-    // a chaque fois le plus eloigne des centres deja choisis (evite les centres confondus quand des valeurs sont ex aequo).
+    // Deterministic "farthest-point" initialisation: we start from the customer closest to the mean, then add
+    // each time the one farthest from the centres already chosen (avoids merged centres when values tie).
     const d2 = (a, b) => a.reduce((s, v, j) => s + (v - b[j]) ** 2, 0);
     const K = Math.min(4, X.length);
     const chosen = [X.reduce((bi, x, i) => (d2(x, [0, 0, 0, 0]) < d2(X[bi], [0, 0, 0, 0]) ? i : bi), 0)];
@@ -421,7 +421,7 @@ export default async function intelligence3Routes(app) {
   });
 
   // ======================================================================
-  // 42. Prochaine meilleure action : une file unique, classee, avec les raisons chiffrees
+  // 42. Next best action: a single ranked queue, with the reasons quantified
   // ======================================================================
   app.get('/intel/next-best', agent, async (req) => {
     const rows = await many(
@@ -445,7 +445,7 @@ export default async function intelligence3Routes(app) {
   });
 
   // ======================================================================
-  // 43. Macros a creer : phrases que les agents retapent sans cesse (regroupement par recouvrement de mots)
+  // 43. Macros to create: sentences agents keep retyping (grouping by word overlap)
   // ======================================================================
   app.get('/intel/macros', agent, async (req) => {
     const rows = await many(`SELECT c.ticket_id, c.author_user_id, c.body FROM ticket_comments c JOIN tickets t ON t.id=c.ticket_id
@@ -464,7 +464,7 @@ export default async function intelligence3Routes(app) {
   });
 
   // ======================================================================
-  // 44. Bascule de ton dans un fil : chute de sentiment du client, et la reponse qui l'a precedee
+  // 44. Tone shift in a thread: drop in customer sentiment, and the reply that preceded it
   // ======================================================================
   app.get('/intel/tickets/:id/tone-shift', agent, async (req) => {
     const { id } = z.object({ id: uuid }).parse(req.params);
@@ -483,7 +483,7 @@ export default async function intelligence3Routes(app) {
   });
 
   // ======================================================================
-  // 45. Resume extractif : TextRank (PageRank sur un graphe de similarite entre phrases)
+  // 45. Extractive summary: TextRank (PageRank on a sentence similarity graph)
   // ======================================================================
   app.get('/intel/tickets/:id/summary', agent, async (req) => {
     const { id } = z.object({ id: uuid }).parse(req.params);
@@ -501,7 +501,7 @@ export default async function intelligence3Routes(app) {
   });
 
   // ======================================================================
-  // 46. Facteur bus : composants dont la connaissance repose sur une seule personne
+  // 46. Bus factor: components whose knowledge rests on a single person
   // ======================================================================
   app.get('/intel/team/bus-factor', agent, async (req) => {
     const rows = await many(`SELECT t.component, u.display_name AS name, u.id AS uid, count(*)::int AS n FROM tickets t JOIN users u ON u.id=t.assignee_id
@@ -513,7 +513,7 @@ export default async function intelligence3Routes(app) {
   });
 
   // ======================================================================
-  // 47. Equite de traitement : inversions de priorite (un dossier moins urgent servi avant un plus urgent)
+  // 47. Fairness of treatment: priority inversions (a less urgent case served before a more urgent one)
   // ======================================================================
   app.get('/intel/fairness', agent, async (req) => {
     const rows = await many(`SELECT t.id, t.key, t.title, t.priority, t.created_at, t.first_response_at, c.tier FROM tickets t LEFT JOIN customers c ON c.id=t.customer_id
@@ -528,7 +528,7 @@ export default async function intelligence3Routes(app) {
   });
 
   // ======================================================================
-  // 48. Audit de fuites : donnees personnelles presentes dans des reponses deja envoyees aux clients
+  // 48. Leak audit: personal data present in replies already sent to customers
   // ======================================================================
   app.get('/intel/pii/audit', { preHandler: app.guard('admin') }, async (req) => {
     const rows = await many(`SELECT c.id, c.body, c.created_at, t.key, u.display_name AS agent FROM ticket_comments c JOIN tickets t ON t.id=c.ticket_id LEFT JOIN users u ON u.id=c.author_user_id

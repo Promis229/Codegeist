@@ -9,16 +9,16 @@ import { looksLikeForgeToken, orgForCloud, verifyForgeToken } from './forge.js';
 const ROLE_RANK = { viewer: 1, agent: 2, admin: 3, owner: 4 };
 
 /**
- * Decore la requete avec `req.auth = { userId, orgId, role, via, scopes }`.
- * - Bearer <jwt>      : session utilisateur (le role est RE-LU en base : une revocation est immediate).
- * - Bearer kai_<cle>  : cle d'API (portees read / write / admin, plafonnees par le role du proprietaire).
+ * Decorates the request with `req.auth = { userId, orgId, role, via, scopes }`.
+ * - Bearer <jwt>      : user session (the role is RE-READ from the database: a revocation is immediate).
+ * - Bearer kai_<key>  : API key (read / write / admin scopes, capped by the owner's role).
  */
 async function plugin(app) {
   app.decorateRequest('auth', null);
 
   app.decorate('authenticate', async (req) => {
     await authenticateRequest(req);
-    // Contexte d'organisation pour la base (RLS) : issu UNIQUEMENT de l'identite verifiee ci-dessus.
+    // Organization context for the database (RLS): derived ONLY from the identity verified above.
     const store = tenantStore.getStore();
     if (store) store.orgId = req.auth.orgId;
   });
@@ -44,7 +44,7 @@ async function plugin(app) {
       return;
     }
 
-    // Appel provenant de l'application Forge (jeton RS256 signe par Atlassian, verifie via JWKS).
+    // Call coming from the Forge app (RS256 token signed by Atlassian, verified through JWKS).
     if (looksLikeForgeToken(token)) {
       const p = await verifyForgeToken(token);
       const orgId = await orgForCloud(p.context?.cloudId ?? p.app?.installationId);
@@ -53,7 +53,7 @@ async function plugin(app) {
     }
 
     const claims = await verifyAccess(token);
-    // Re-lecture du role : un utilisateur retire/desactive perd l'acces avant l'expiration du JWT.
+    // Role re-read: a removed/disabled user loses access before the JWT expires.
     const row = await one(
       `SELECT m.role, u.disabled FROM memberships m JOIN users u ON u.id = m.user_id
         WHERE m.user_id=$1 AND m.org_id=$2`,
@@ -63,7 +63,7 @@ async function plugin(app) {
     req.auth = { userId: claims.userId, orgId: claims.orgId, role: row.role, via: 'session', scopes: ['read', 'write', 'admin'] };
   }
 
-  /** Garde de role minimal + portee d'API ('read' pour GET, 'write' sinon, 'admin' si role admin requis). */
+  /** Minimum role guard + API scope ('read' for GET, 'write' otherwise, 'admin' if an admin role is required). */
   app.decorate('guard', (minRole = 'viewer') => async (req) => {
     await app.authenticate(req);
     if (ROLE_RANK[req.auth.role] < ROLE_RANK[minRole]) throw new AppError(403, 'insufficient_role', 'Role insuffisant');

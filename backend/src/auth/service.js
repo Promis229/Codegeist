@@ -8,15 +8,15 @@ import { issueRefresh, signAccess } from './tokens.js';
 export const slugify = (s) =>
   s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'org';
 
-/** Version des conditions d'utilisation et de la politique de confidentialite acceptees a l'inscription (date de derniere mise a jour des pages). */
+/** Version of the terms of use and privacy policy accepted at sign-up (date of the last update of the pages). */
 export const TERMS_VERSION = '2026-11-20';
 
-/** Cree un utilisateur + sa premiere organisation (proprietaire). `consent` : l'utilisateur a accepte les conditions et la politique de confidentialite. */
+/** Creates a user + their first organization (owner). `consent`: the user accepted the terms and the privacy policy. */
 export async function createUserWithOrg({ email, password, displayName, orgName, emailVerified = false, avatarUrl = null, consent = false }) {
   const passwordHash = password ? await hashPassword(password) : null;
   return tx(async (db) => {
     const exists = await db.one('SELECT 1 FROM users WHERE email=$1', [email]);
-    if (exists) throw new AppError(409, 'email_taken', 'Un compte existe deja avec cet email');
+    if (exists) throw new AppError(409, 'email_taken', 'An account already exists with this e-mail');
     const user = await db.one(
       `INSERT INTO users(email, password_hash, display_name, email_verified, avatar_url, terms_accepted_at, terms_version)
        VALUES ($1,$2,$3,$4,$5, CASE WHEN $6 THEN now() END, CASE WHEN $6 THEN $7 END) RETURNING id, email, display_name`,
@@ -32,7 +32,7 @@ export async function createUserWithOrg({ email, password, displayName, orgName,
   });
 }
 
-/** Choisit l'organisation a utiliser pour une session (la plus ancienne par defaut, ou celle demandee). */
+/** Picks the organization to use for a session (the oldest by default, or the requested one). */
 export async function resolveMembership(userId, preferredOrgId) {
   return one(
     `SELECT m.org_id, m.role FROM memberships m
@@ -44,7 +44,7 @@ export async function resolveMembership(userId, preferredOrgId) {
 
 export async function startSession(userId, meta, preferredOrgId) {
   const m = await resolveMembership(userId, preferredOrgId);
-  if (!m) throw conflict('Aucune organisation pour cet utilisateur');
+  if (!m) throw conflict('No organization for this user');
   const accessToken = await signAccess({ userId, orgId: m.org_id, role: m.role });
   const refresh = await issueRefresh(userId, meta);
   await audit(m.org_id, userId, 'auth.login', 'user', userId, { ip: meta.ip ?? null });

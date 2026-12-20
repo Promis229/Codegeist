@@ -1,14 +1,14 @@
 import { z } from 'zod';
 
 /**
- * Trello : cree une carte en tete de liste quand une demande critique ou haute arrive.
- * API : POST /1/cards ; les identifiants passent dans l'en-tete Authorization (jamais dans l'URL, donc jamais dans les journaux).
+ * Trello: creates a card at the top of the list when a critical or high request arrives.
+ * API: POST /1/cards; the credentials go in the Authorization header (never in the URL, hence never in the logs).
  */
 export const kind = 'trello';
 export const configSchema = z.object({
   apiKey: z.string().trim().regex(/^[A-Za-z0-9]{16,64}$/, 'Cle Trello invalide'),
   token: z.string().trim().min(16).max(200),
-  listId: z.string().trim().regex(/^[A-Za-z0-9]{8,40}$/, 'Identifiant de liste invalide'),
+  listId: z.string().trim().regex(/^[A-Za-z0-9]{8,40}$/, 'Invalid list identifier'),
 });
 export const events = ['ticket.created'];
 
@@ -27,7 +27,7 @@ export async function verify(cfg) {
   return { ok: true, detail: list?.name ?? cfg.listId };
 }
 
-/** Seules les demandes qui comptent creent une carte : evite de noyer le tableau. */
+/** Only the requests that matter create a card: avoids flooding the board. */
 export const wants = (event, payload) => event === 'ticket.created' && ['critical', 'high'].includes(payload?.priority);
 
 export async function handle(cfg, event, { ticket, webUrl }) {

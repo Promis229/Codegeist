@@ -8,7 +8,7 @@ import { BM25, detectLang, excerpt } from '../lib/text.js';
 
 const uuid = z.string().uuid();
 
-/** Journalise une prediction servie (pour mesurer sa justesse reelle une fois la demande traitee). */
+/** Logs a served prediction (to measure its real accuracy once the request is handled). */
 export async function logPrediction(orgId, ticketId, task, predicted, confidence, fingerprint) {
   if (!ticketId || !predicted) return;
   const t = await one('SELECT 1 AS ok FROM tickets WHERE id=$1 AND org_id=$2', [ticketId, orgId]);
@@ -19,12 +19,12 @@ export async function logPrediction(orgId, ticketId, task, predicted, confidence
 const verdict = (s) => (s >= 0.75 ? 'duplicate' : s >= 0.6 ? 'probable' : 'related');
 
 /**
- * Pont avec le service d'IA « Kairos Brain » :
+ * Bridge to the "Kairos Brain" AI service:
  *   GET  /ml/export                       jeu d'entrainement (admin, donnees personnelles masquees, journalise)
- *   GET  /ml/status                       disponibilite et fiche du modele
- *   POST /intel/semantic/search           recherche semantique multilingue (repli lexical si le service est indisponible)
- *   GET  /intel/tickets/:id/semantic-similar   demandes proches, y compris dans une autre langue
- *   GET  /intel/tickets/:id/risk          delai de resolution (quantiles), risque de reouverture et de depassement de SLA
+ *   GET  /ml/status                       availability and model card
+ *   POST /intel/semantic/search           multilingual semantic search (lexical fallback if the service is unavailable)
+ *   GET  /intel/tickets/:id/semantic-similar   close requests, including in another language
+ *   GET  /intel/tickets/:id/risk          resolution time (quantiles), reopening and SLA breach risk
  */
 export default async function mlRoutes(app) {
   const agent = { preHandler: app.guard('agent') };
@@ -50,7 +50,7 @@ export default async function mlRoutes(app) {
   });
 
   // ---------------------------------------------------------------- suivi en production
-  // Chaque prediction servie est journalisee ; une fois la demande traitee, on la compare a la decision finale des agents.
+  // Each served prediction is logged; once the request is handled, it is compared with the agents' final decision.
   app.get('/ml/monitoring', { preHandler: app.guard('admin') }, async (req) => {
     const rows = await many(
       `SELECT p.task, p.predicted, p.confidence, p.created_at, t.priority, t.component, t.status
@@ -92,7 +92,7 @@ export default async function mlRoutes(app) {
     return out;
   };
 
-  /** Classe les candidats : semantique si le service repond, sinon BM25. Toujours la meme forme de sortie. */
+  /** Ranks the candidates: semantic if the service answers, otherwise BM25. Always the same output shape. */
   async function rank(query, cands, limit, queryLang) {
     const q = scrub(query);
     const sem = await mlCall('/v1/search', { query: q, top_k: limit, candidates: cands.map((c) => ({ id: c.id, text: scrub(c.text), lang: c.lang })) });
@@ -108,14 +108,14 @@ export default async function mlRoutes(app) {
   }
 
   /**
-   * Recherche multilingue SANS modele d'embedding a heberger : l'appelant (l'agent Rovo, dont le LLM est heberge par Atlassian)
-   * fournit la meme question traduite (`variants`). On cherche avec chaque version puis on fusionne les classements par
-   * « Reciprocal Rank Fusion » : un resultat bien classe dans n'importe quelle langue remonte. Si le service d'IA est branche,
-   * chaque version passe en plus par la recherche semantique.
+   * Multilingual search WITHOUT an embedding model to host: the caller (the Rovo agent, whose LLM is hosted by Atlassian)
+   * provides the same question translated (`variants`). We search with each version then merge the rankings by
+   * "Reciprocal Rank Fusion": a result ranked well in any language comes up. If the AI service is plugged in,
+   * each version also goes through the semantic search.
    */
   const RRF_K = 60;
   async function rankMany(queries, cands, limit, mainLang) {
-    const per = queries.length === 1 ? limit : Math.max(limit * 2, 10); // plus de candidats par version avant fusion
+    const per = queries.length === 1 ? limit : Math.max(limit * 2, 10); // more candidates per version before fusion
     const runs = await Promise.all(queries.map((q) => rank(q, cands, per, mainLang)));
     if (runs.length === 1) return runs[0];
     const fused = new Map();
@@ -124,9 +124,9 @@ export default async function mlRoutes(app) {
       f.rrf += 1 / (RRF_K + i + 1); f.hits += 1;
       fused.set(r.id, f);
     });
-    const best = 1 / (RRF_K + 1) * runs.length; // score maximal possible : premier dans toutes les versions
-    // Les demandes au titre identique (doublons exacts) sont regroupees : sinon une douzaine de copies dans la langue de la
-    // question masquent les autres langues, qui sont justement ce que la recherche multilingue doit faire remonter.
+    const best = 1 / (RRF_K + 1) * runs.length; // maximum possible score: first in every version
+    // Requests with an identical title (exact duplicates) are grouped: otherwise a dozen copies in the language of the
+    // question hide the other languages, which are precisely what the multilingual search must bring up.
     const norm = (s) => String(s ?? '').toLowerCase().replace(/\s+/g, ' ').trim();
     const groups = new Map();
     for (const r of [...fused.values()].sort((a, b) => b.rrf - a.rrf)) {

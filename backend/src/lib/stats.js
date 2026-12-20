@@ -9,7 +9,7 @@ export function stddev(a) {
   return Math.sqrt(sum(a.map((x) => (x - m) ** 2)) / (a.length - 1));
 }
 
-/** Quantile par interpolation lineaire (q dans [0,1]). */
+/** Quantile by linear interpolation (q in [0,1]). */
 export function quantile(sorted, q) {
   if (!sorted.length) return 0;
   const pos = (sorted.length - 1) * q;
@@ -32,15 +32,15 @@ export function linreg(ys, xs = ys.map((_, i) => i)) {
 }
 
 /**
- * CUSUM unilateral (hausse). Detecte un changement de regime dans une serie de comptages.
- * baseline = moyenne/ecart-type de la premiere moitie ; k = tolerance ; h = seuil d'alarme (en ecarts-types).
- * Renvoie l'indice de l'alarme (ou -1) et la serie cumulee.
+ * One-sided CUSUM (increase). Detects a regime change in a series of counts.
+ * baseline = mean/standard deviation of the first half; k = tolerance; h = alarm threshold (in standard deviations).
+ * Returns the alarm index (or -1) and the cumulative series.
  */
 export function cusum(series, { k = 0.5, h = 4, baselineLen } = {}) {
   const n = baselineLen ?? Math.max(3, Math.floor(series.length / 2));
   const base = series.slice(0, n);
   const mu = mean(base);
-  const sd = Math.max(stddev(base), 1); // plancher: evite l'hypersensibilite sur series plates
+  const sd = Math.max(stddev(base), 1); // floor: avoids hypersensitivity on flat series
   let s = 0;
   const trace = [];
   let alarm = -1;

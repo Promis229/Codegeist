@@ -9,20 +9,20 @@ import { createTicket, addComment, updateTicket } from './tickets.js';
 import { loadRules, runRules } from './rules.js';
 
 /**
- * Endpoints appeles par l'application Forge (Forge Remote). Authentification : Forge Invocation Token.
- * Tous les endpoints /intel/* sont aussi accessibles avec ce meme jeton.
+ * Endpoints called by the Forge app (Forge Remote). Authentication: Forge Invocation Token.
+ * All the /intel/* endpoints are also reachable with this same token.
  */
 export default async function forgeRoutes(app) {
   const g = { preHandler: app.guard('agent') };
 
-  // Triage en lecture seule : utilise par l'action Rovo "triage-request" et le panneau JSM.
+  // Read-only triage: used by the Rovo "triage-request" action and the JSM panel.
   app.post('/forge/triage', g, async (req) => {
     const b = z.object({ issueKey: z.string().max(30).optional(), summary: z.string().min(3).max(300), description: z.string().max(20000).default(''), component: z.string().max(60).optional(), priority: z.enum(['low', 'medium', 'high', 'critical']).optional() }).parse(req.body);
     const text = `${b.summary}\n${b.description}`;
     const mh = minhash(text), tri = trigrams(b.summary);
     const [kb, cands, rules] = await Promise.all([
       searchKb(req.auth.orgId, text, 3),
-      // La demande qui ouvre le panneau ne doit jamais ressortir comme son propre doublon.
+      // The request that opens the panel must never come back as its own duplicate.
       many(`SELECT id, key, title, status, minhash FROM tickets WHERE org_id=$1 AND created_at > now() - interval '180 days' AND ($2::text IS NULL OR jira_issue_key IS DISTINCT FROM $2) LIMIT 1500`, [req.auth.orgId, b.issueKey ?? null]),
       loadRules(req.auth.orgId),
     ]);
@@ -31,7 +31,7 @@ export default async function forgeRoutes(app) {
     const { patch, fired } = runRules(rules, { title: b.summary, body: b.description, priority: b.priority ?? 'medium', status: 'open', component: b.component ?? null, tags: [], sentiment: sentiment(text), frustration: frustration(text), at: new Date() });
     return {
       sentiment: sentiment(text), frustration: frustration(text), suggestedPriority: patch.priority ?? b.priority ?? 'medium', suggestedTags: patch.tags ?? [], suggestedRoute: patch.assign ?? 'least_loaded',
-      videos: await loomVideos(text), // videos Loom jointes par le client (titre, vignette, duree)
+      videos: await loomVideos(text), // Loom videos attached by the customer (title, thumbnail, duration)
       rulesFired: fired.map((f) => f.name), knowledge: kb.map((a) => ({ id: a.id, title: a.title, url: a.url, relevance: a.score })), possibleDuplicates: dups,
     };
   });
@@ -44,17 +44,17 @@ export default async function forgeRoutes(app) {
       reporterEmail: z.string().email().optional(), reporterName: z.string().max(100).optional(), labels: z.array(z.string().max(40)).max(20).optional(),
     }).parse(req.body);
     const existing = await one('SELECT id, key FROM tickets WHERE org_id=$1 AND jira_issue_key=$2', [req.auth.orgId, b.issueKey]);
-    if (existing) return { ...existing, deduplicated: true }; // idempotent : un declencheur rejoue ne cree pas de doublon
+    if (existing) return { ...existing, deduplicated: true }; // idempotent: a replayed trigger does not create a duplicate
     const t = await createTicket(req.auth.orgId, { title: b.summary, body: b.description, priority: b.priority, component: b.component, tags: b.labels, customerEmail: b.reporterEmail, customerName: b.reporterName, channel: 'jira', jiraIssueKey: b.issueKey }, null);
     reply.code(201);
     return t;
   });
 
-  // Statut Jira -> statut Kairos (categorie de statut : new = open, indeterminate = pending, done = resolved).
+  // Jira status -> Kairos status (status category: new = open, indeterminate = pending, done = resolved).
   app.post('/forge/status', g, async (req, reply) => {
     const b = z.object({ issueKey: z.string().max(30), status: z.enum(['open', 'pending', 'resolved']) }).parse(req.body);
     const t = await one('SELECT id, status FROM tickets WHERE org_id=$1 AND jira_issue_key=$2', [req.auth.orgId, b.issueKey]);
-    if (!t) { reply.code(404); return { error: 'not_found', message: 'Issue non synchronisee' }; }
+    if (!t) { reply.code(404); return { error: 'not_found', message: 'Issue not synchronised' }; }
     if (t.status === b.status || (b.status === 'resolved' && t.status === 'closed')) return { id: t.id, status: t.status, unchanged: true };
     const u = await updateTicket(req.auth.orgId, t.id, { status: b.status }, null);
     return { id: u.id, status: u.status };
@@ -63,33 +63,33 @@ export default async function forgeRoutes(app) {
   app.post('/forge/comments', g, async (req, reply) => {
     const b = z.object({ issueKey: z.string().max(30), body: z.string().min(1).max(10000), fromCustomer: z.boolean().default(false), internal: z.boolean().default(false) }).parse(req.body);
     const t = await one('SELECT id FROM tickets WHERE org_id=$1 AND jira_issue_key=$2', [req.auth.orgId, b.issueKey]);
-    if (!t) { reply.code(404); return { error: 'not_found', message: 'Issue non synchronisee' }; }
+    if (!t) { reply.code(404); return { error: 'not_found', message: 'Issue not synchronised' }; }
     reply.code(201);
     return addComment(req.auth.orgId, t.id, { body: b.body, internal: b.internal, authorIsCustomer: b.fromCustomer });
   });
 
-  // Ancrage externe du journal d'audit. La fonction planifiee Forge lit l'ancrage courant, le range dans Forge storage
-  // (chez Atlassian, hors de notre base), puis a chaque passage demande de verifier que l'ancrage precedent est toujours
-  // un prefixe de l'historique. Si quelqu'un reecrit le journal, meme en recalculant la chaine, l'ecart est detecte.
+  // External anchoring of the audit log. The scheduled Forge function reads the current anchor, stores it in Forge storage
+  // (at Atlassian, outside our database), then on each run asks to check that the previous anchor is still
+  // a prefix of the history. If someone rewrites the log, even by recomputing the chain, the gap is detected.
   app.get('/forge/audit/anchor', g, async (req) => auditAnchor(req.auth.orgId));
   app.post('/forge/audit/attest', g, async (req) => {
     const b = z.object({ count: z.number().int().min(0).max(100_000_000), head: z.string().regex(/^[0-9a-f]{64}$/).nullable() }).parse(req.body);
     const r = await attestAnchor(req.auth.orgId, b);
     if (!r.consistent || !r.chainValid) await audit(req.auth.orgId, null, 'audit.anchor_mismatch', 'audit', null, { anchored: b.count, chainValid: r.chainValid });
-    // Dernier resultat memorise pour l'ecran d'integrite de Jira (pas une ecriture d'audit : ce serait une ligne par heure).
+    // Last result remembered for Jira's integrity screen (not an audit write: that would be one row per hour).
     await query(
       `UPDATE orgs SET settings = jsonb_set(settings, '{integrity}', $2::jsonb) WHERE id=$1`,
       [req.auth.orgId, JSON.stringify({ checkedAt: new Date().toISOString(), anchoredCount: r.anchored, consistent: r.consistent, chainValid: r.chainValid })],
     );
     return r;
   });
-  // Etat d'integrite pour l'affichage (Jira) : verification de la chaine EN DIRECT + dernier controle de l'ancrage externe.
+  // Integrity state for display (Jira): LIVE chain verification + last check of the external anchor.
   app.get('/forge/audit/status', g, async (req) => {
     const [chain, anchor, org] = await Promise.all([verifyAuditChain(req.auth.orgId), auditAnchor(req.auth.orgId), one('SELECT settings FROM orgs WHERE id=$1', [req.auth.orgId])]);
     return { chainValid: chain.valid, entries: chain.checked, head: anchor.head, lastAnchorCheck: org?.settings?.integrity ?? null, encryption: { keyId: currentKeyId() } };
   });
 
-  // Confluence : combien de demandes ont utilise cette page, et est-elle encore fiable ? (ferme la boucle Confluence -> tickets -> Confluence)
+  // Confluence: how many requests used this page, and is it still reliable? (closes the Confluence -> tickets -> Confluence loop)
   app.get('/forge/kb/usage', g, async (req) => {
     const { sourceId } = z.object({ sourceId: z.string().max(60) }).parse(req.query);
     const a = await one(`SELECT id, title, views, helpful, unhelpful, last_verified_at FROM kb_articles WHERE org_id=$1 AND source='confluence' AND source_id=$2`, [req.auth.orgId, sourceId]);
@@ -106,12 +106,12 @@ export default async function forgeRoutes(app) {
     return {
       tracked: true, usedInTickets: u.used, suggestedInTickets: u.suggested, usedLast30Days: u.used30,
       helpfulRate: votes >= 3 ? Number((a.helpful / votes).toFixed(2)) : null, votes, verifiedDaysAgo: verifiedDays,
-      // Une page tres utilisee mais peu utile, ou non verifiee depuis longtemps : a relire en priorite.
+      // A heavily used but unhelpful page, or one not verified for a long time: to review first.
       needsReview: (votes >= 3 && a.helpful / votes < 0.5) || (u.used30 >= 3 && (verifiedDays ?? 999) > 90),
     };
   });
 
-  // Synchronisation de pages Confluence vers la base de connaissances (upsert par source_id).
+  // Synchronisation of Confluence pages into the knowledge base (upsert by source_id).
   app.post('/forge/kb/sync', g, async (req) => {
     const b = z.object({ pages: z.array(z.object({ id: z.string().max(60), title: z.string().min(1).max(200), body: z.string().max(100000), url: z.string().url().max(500).optional(), space: z.string().max(60).optional() })).min(1).max(100) }).parse(req.body);
     let upserted = 0;

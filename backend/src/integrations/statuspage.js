@@ -1,13 +1,13 @@
 import { z } from 'zod';
 
 /**
- * Atlassian Statuspage : publie un incident sur la page de statut.
+ * Atlassian Statuspage: publishes an incident on the status page.
  * API : POST /v1/pages/{page_id}/incidents, en-tete « Authorization: OAuth <cle> ».
- * Publier est PUBLIC : le connecteur ne le fait jamais seul, uniquement sur demande explicite d'un administrateur.
+ * Publishing is PUBLIC: the connector never does it alone, only on an administrator's explicit request.
  */
 export const kind = 'statuspage';
 export const configSchema = z.object({
-  pageId: z.string().trim().regex(/^[A-Za-z0-9]{3,40}$/, 'Identifiant de page invalide'),
+  pageId: z.string().trim().regex(/^[A-Za-z0-9]{3,40}$/, 'Invalid page identifier'),
   apiKey: z.string().trim().min(10).max(200),
 });
 export const events = []; // aucun evenement automatique

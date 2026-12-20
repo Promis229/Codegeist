@@ -1,11 +1,11 @@
 import { pool } from '../db/pool.js';
 
 /**
- * Magasin pour @fastify/rate-limit.
- * - Routes marquees `distributed: true` (connexion, inscription, OAuth, revelation PII...) : compteur dans PostgreSQL, partage
- *   par toutes les instances serverless. Un attaquant ne multiplie plus ses essais par le nombre d'instances.
+ * Store for @fastify/rate-limit.
+ * - Routes marked `distributed: true` (sign-in, sign-up, OAuth, PII reveal...): counter in PostgreSQL, shared
+ *   by all the serverless instances. An attacker no longer multiplies their attempts by the number of instances.
  * - Autres routes : compteur en memoire (rapide, aucun aller-retour base).
- * - Si la base est indisponible, on retombe sur le compteur local : la limitation se degrade, elle ne s'arrete jamais.
+ * - If the database is unavailable, we fall back to the local counter: the limiting degrades, it never stops.
  */
 const UPSERT = `
   INSERT INTO rate_limits AS r (key, count, window_start) VALUES ($1, 1, now())

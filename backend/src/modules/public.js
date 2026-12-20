@@ -10,18 +10,18 @@ const tight = { config: { rateLimit: { distributed: true, max: env.strictRate * 
 
 // Surface publique minimale : aucune donnee interne, aucun identifiant sequentiel, jetons opaques.
 const STAGE = {
-  open: { stage: 'in_progress', label: 'Pris en charge par notre equipe' },
+  open: { stage: 'in_progress', label: 'Being handled by our team' },
   pending: { stage: 'waiting_on_you', label: 'Nous attendons votre retour' },
   resolved: { stage: 'resolved', label: 'Resolu' },
   closed: { stage: 'closed', label: 'Clos' },
 };
 
 export default async function publicRoutes(app) {
-  // 19. Lien de suivi : "ou en est ma demande ?" sans compte, sans fuite d'information interne.
+  // 19. Tracking link: "where is my request?" without an account, without leaking internal information.
   app.get('/public/track/:token', tight, async (req) => {
     const { token } = z.object({ token: z.string().min(20).max(80) }).parse(req.params);
     const link = await one('SELECT ticket_id FROM share_links WHERE token_hash=$1 AND expires_at > now()', [sha256(token)]);
-    if (!link) throw notFound('Lien invalide ou expire'); // meme reponse : inconnu / expire
+    if (!link) throw notFound('Invalid or expired link'); // same response: unknown / expired
     const t = await one('SELECT id, key, title, status, priority, created_at, resolved_at, first_response_at FROM tickets WHERE id=$1', [link.ticket_id]);
     const last = await one(`SELECT body, created_at FROM ticket_comments WHERE ticket_id=$1 AND NOT internal AND NOT author_is_customer ORDER BY created_at DESC LIMIT 1`, [t.id]);
     const steps = await many(`SELECT type, created_at FROM ticket_events WHERE ticket_id=$1 AND type IN ('created','status_changed','reopened') ORDER BY id`, [t.id]);
@@ -32,7 +32,7 @@ export default async function publicRoutes(app) {
     };
   });
 
-  // 26. Deflexion avant soumission : suggestions de la base de connaissances pendant la saisie.
+  // 26. Deflection before submission: knowledge base suggestions while typing.
   app.post('/public/portal/:slug/suggest', tight, async (req) => {
     const { slug } = z.object({ slug: z.string().max(60) }).parse(req.params);
     const { text } = z.object({ text: z.string().trim().min(8).max(500) }).parse(req.body);

@@ -1,4 +1,4 @@
-// Moteur texte "maison" : aucune API payante, aucun modele distant. Tout est deterministe et testable.
+// In-house text engine: no paid API, no remote model. Everything is deterministic and testable.
 
 const STOP = {
   en: 'a an the and or but if then else of to in on at by for with from as is are was were be been being it its this that these those i you he she we they me my your our their not no do does did done have has had can could will would should may might just so than too very also into out up down over under again still about after before when while'.split(' '),
@@ -11,7 +11,7 @@ const STOPSET = new Set(Object.values(STOP).flat());
 export const stripAccents = (s) => s.normalize('NFD').replace(/[̀-ͯ]/g, '');
 export const normalize = (s) => stripAccents(String(s ?? '').toLowerCase());
 
-/** Racinisation legere multilingue (suffixes frequents). Suffisant pour BM25 sur du texte de support. */
+/** Light multilingual stemming (frequent suffixes). Enough for BM25 on support text. */
 function stem(w) {
   if (w.length < 5) return w;
   return w
@@ -67,7 +67,7 @@ function fnv1a(str, seed) {
 
 const SEEDS = Array.from({ length: 64 }, (_, i) => (i + 1) * 2654435761 % 4294967296);
 
-/** Signature MinHash (64 permutations) sur les chevauchements de 2-grammes de mots. */
+/** MinHash signature (64 permutations) over overlapping word 2-grams. */
 export function minhash(text) {
   const toks = tokenize(text, { doStem: true });
   const shingles = toks.length < 2 ? toks : toks.slice(1).map((t, i) => `${toks[i]} ${t}`);
@@ -105,7 +105,7 @@ export class BM25 {
     const n = this.df.get(t) ?? 0;
     return Math.log(1 + (this.N - n + 0.5) / (n + 0.5));
   }
-  /** Renvoie [{id, score, matched}] trie par score decroissant. */
+  /** Returns [{id, score, matched}] sorted by decreasing score. */
   search(query, limit = 10) {
     const q = [...new Set(tokenize(query))];
     const out = [];
@@ -124,7 +124,7 @@ export class BM25 {
   }
 }
 
-/** Cosinus TF-IDF entre deux textes, avec IDF calcule sur un corpus donne. */
+/** TF-IDF cosine between two texts, with IDF computed on a given corpus. */
 export function cosine(tokensA, tokensB, idf = () => 1) {
   const va = new Map(), vb = new Map();
   for (const t of tokensA) va.set(t, (va.get(t) ?? 0) + 1);
@@ -176,7 +176,7 @@ export function sentiment(text) {
   return Math.max(-1, Math.min(1, Number(s.toFixed(3))));
 }
 
-/** Frustration 0..1 : negativite + marqueurs de repetition/menace de depart/escalade. */
+/** Frustration 0..1: negativity + markers of repetition / threat to leave / escalation. */
 export function frustration(text) {
   const n = normalize(text);
   const base = Math.max(0, -sentiment(text));
@@ -211,8 +211,8 @@ const PII_PATTERNS = [
 ];
 
 /**
- * Remplace chaque donnee personnelle par un jeton stable <KIND_ab12cd>. `tokenFor(kind, value)` permet
- * de brancher un coffre reversible. Renvoie le texte nettoye et la liste des trouvailles.
+ * Replaces every piece of personal data with a stable token <KIND_ab12cd>. `tokenFor(kind, value)` allows
+ * plugging in a reversible vault. Returns the cleaned text and the list of findings.
  */
 export function redactPII(text, tokenFor = (kind, value) => `<${kind.toUpperCase()}_${shortHash(value)}>`) {
   const findings = [];

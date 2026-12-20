@@ -11,7 +11,7 @@ const uuid = z.string().uuid();
 const DAY = 86_400_000;
 const HOUR = 3_600_000;
 
-/** Heure/jour locaux d'un instant dans un fuseau IANA (repli UTC si fuseau invalide). */
+/** Local hour/day of an instant in an IANA time zone (UTC fallback if the zone is invalid). */
 const ENT = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', eacute: 'é', egrave: 'è', ecirc: 'ê', euml: 'ë', agrave: 'à', acirc: 'â', ccedil: 'ç', icirc: 'î', iuml: 'ï', ocirc: 'ô', ugrave: 'ù', ucirc: 'û', Eacute: 'É', ntilde: 'ñ', aacute: 'á', iacute: 'í', oacute: 'ó', uacute: 'ú', iexcl: '¡', iquest: '¿', rsquo: '’', lsquo: '‘', hellip: '…' };
 /** Articles imported from Confluence can carry HTML entities: show real characters, never "Donn&eacute;es". */
 const plain = (t) => String(t ?? '').replace(/&#(\d+);/g, (_, n) => String.fromCharCode(Number(n))).replace(/&([a-zA-Z]+);/g, (m, k) => ENT[k] ?? m);
@@ -19,13 +19,13 @@ const plain = (t) => String(t ?? '').replace(/&#(\d+);/g, (_, n) => String.fromC
 const isSentence = (t) => /[.!?…]$/.test(String(t).trim()) || String(t).trim().split(/\s+/).length >= 7;
 
 /**
- * Reponse sourcee, version SEMANTIQUE (service d'IA) : retrouve les phrases qui repondent a la question meme sans mot en commun
- * ou dans une autre langue (question en francais, article en anglais). Renvoie null si le service est indisponible : l'appelant
- * garde alors le resultat lexical. La confiance vient de la similarite cosinus reelle, jamais d'une valeur fixee.
+ * Sourced answer, SEMANTIC version (AI service): finds the sentences that answer the question even with no word in common
+ * or in another language (French question, English article). Returns null if the service is unavailable: the caller
+ * then keeps the lexical result. The confidence comes from the real cosine similarity, never from a fixed value.
  */
 async function semanticAnswer(orgId, question, solved) {
   if (!mlConfigured()) return null;
-  if (mlOpen()) resetMlBreaker(); // ici on peut attendre : mieux vaut patienter que conclure a tort « aucune source »
+  if (mlOpen()) resetMlBreaker(); // here we can wait: better to be patient than wrongly conclude "no source"
   const kb = await many('SELECT id, title, url, body, updated_at FROM kb_articles WHERE org_id=$1 ORDER BY updated_at DESC LIMIT 60', [orgId]);
   const src = [
     ...kb.map((a) => ({ type: 'kb', id: a.id, label: a.title, url: a.url, text: plain(a.body), updatedAt: a.updated_at })),
@@ -50,7 +50,7 @@ async function semanticAnswer(orgId, question, solved) {
   for (const c of pool) {
     if (picked.length >= 4 || c.score < Math.max(0.3, 0.27) || c.score < top - 0.08) break;
     const norm = c.s.toLowerCase().replace(/\s+/g, ' ');
-    if (seen.has(norm) || picked.filter((x) => x.si === c.si).length >= 2) continue; // meme phrase recopiee dans plusieurs tickets : une seule fois
+    if (seen.has(norm) || picked.filter((x) => x.si === c.si).length >= 2) continue; // same sentence copied in several tickets: only once
     seen.add(norm);
     picked.push(c);
   }
@@ -72,7 +72,7 @@ export default async function intelligence2Routes(app) {
   const agent = { preHandler: app.guard('agent') };
 
   // ======================================================================
-  // 6. Prevision de rupture de SLA par survie conditionnelle empirique
+  // 6. SLA breach forecast by empirical conditional survival
   // ======================================================================
   app.get('/intel/sla/forecast', agent, async (req) => {
     const policies = new Map((await many('SELECT * FROM sla_policies WHERE org_id=$1', [req.auth.orgId])).map((p) => [p.priority, p]));
@@ -107,7 +107,7 @@ export default async function intelligence2Routes(app) {
   });
 
   // ======================================================================
-  // 8. Detecteur d'incident emergent + rayon d'impact (CUSUM par composant)
+  // 8. Emerging incident detector + blast radius (CUSUM per component)
   // ======================================================================
   app.get('/intel/incidents/emerging', agent, async (req) => {
     const rows = await many(
@@ -137,7 +137,7 @@ export default async function intelligence2Routes(app) {
     return { incidents: incidents.sort((a, b) => b.ticketsLast6h - a.ticketsLast6h) };
   });
 
-  // 9. Points de rupture du volume (quotidien) : global + par composant
+  // 9. Volume break points (daily): global + per component
   app.get('/intel/volume/changepoints', agent, async (req) => {
     const rows = await many(
       `SELECT date_trunc('day', created_at) AS d, component, count(*)::int AS n FROM tickets
@@ -150,7 +150,7 @@ export default async function intelligence2Routes(app) {
   });
 
   // ======================================================================
-  // 14. Radar de burn-out (heures decalees, week-ends, serie sans pause, dossiers durs)
+  // 14. Burn-out radar (off hours, weekends, streak without a break, hard cases)
   // ======================================================================
   app.get('/intel/team/burnout', agent, async (req) => {
     const members = await many(
@@ -175,17 +175,17 @@ export default async function intelligence2Routes(app) {
       const hardRatio = h?.total ? h.hard / h.total : 0;
       const score = 0.35 * afterRatio + 0.25 * Math.min(streak / 10, 1) + 0.2 * hardRatio + 0.2 * Math.min(m.load / 15, 1);
       const advice = [];
-      if (afterRatio > 0.3) advice.push('Activite hors horaires elevee : reequilibrer les astreintes.');
-      if (streak >= 7) advice.push(`${streak} jours consecutifs d'activite : prevoir une pause.`);
-      if (hardRatio > 0.5) advice.push('Majorite de dossiers difficiles : redistribuer une partie.');
-      if (m.load > 12) advice.push(`${m.load} tickets ouverts : au-dessus de la charge saine.`);
+      if (afterRatio > 0.3) advice.push('High off-hours activity: rebalance the on-call duty.');
+      if (streak >= 7) advice.push(`${streak} consecutive days of activity: plan a break.`);
+      if (hardRatio > 0.5) advice.push('Mostly hard cases: redistribute some of them.');
+      if (m.load > 12) advice.push(`${m.load} open tickets: above a healthy load.`);
       return { userId: m.id, name: m.display_name, risk: round(score, 3), level: score > 0.55 ? 'high' : score > 0.35 ? 'medium' : 'low', afterHoursShare: round(afterRatio, 2), consecutiveDays: streak, hardTicketShare: round(hardRatio, 2), openLoad: m.load, advice };
     }).sort((a, b) => b.risk - a.risk);
     return { team: out };
   });
 
   // ======================================================================
-  // 25. Meteo d'equipe : ton des notes internes
+  // 25. Team weather: tone of the internal notes
   // ======================================================================
   app.get('/intel/team/mood', agent, async (req) => {
     const rows = await many(
@@ -200,7 +200,7 @@ export default async function intelligence2Routes(app) {
   });
 
   // ======================================================================
-  // 15. Briefing de releve d'equipe (Markdown pret a poster dans Confluence / Slack)
+  // 15. Shift handoff briefing (Markdown ready to post in Confluence / Slack)
   // ======================================================================
   app.get('/intel/handoff', agent, async (req) => {
     const { hours } = z.object({ hours: z.coerce.number().int().min(1).max(48).default(8) }).parse(req.query);
@@ -215,15 +215,15 @@ export default async function intelligence2Routes(app) {
     ]);
     const md = [
       `# Releve d'equipe (${hours} h)`, `**${stats.created}** crees · **${stats.resolved}** resolus · **${stats.open}** ouverts`,
-      '', '## A traiter en premier', ...(crit.length ? crit.map((t) => `- [${t.priority.toUpperCase()}] ${t.key} ${t.title}`) : ['- Rien de critique.']),
-      '', '## Clients en attente de reponse', ...(waiting.length ? waiting.map((t) => `- ${t.key} ${t.title} (${t.waiting_h} h)`) : ['- Aucun.']),
-      '', '## Clients tendus', ...(esc.length ? esc.map((t) => `- ${t.key} ${t.title} (frustration ${round(t.frustration, 2)})`) : ['- Aucun.']),
+      '', '## To handle first', ...(crit.length ? crit.map((t) => `- [${t.priority.toUpperCase()}] ${t.key} ${t.title}`) : ['- Nothing critical.']),
+      '', '## Customers waiting for a reply', ...(waiting.length ? waiting.map((t) => `- ${t.key} ${t.title} (${t.waiting_h} h)`) : ['- None.']),
+      '', '## Clients tendus', ...(esc.length ? esc.map((t) => `- ${t.key} ${t.title} (frustration ${round(t.frustration, 2)})`) : ['- None.']),
     ].join('\n');
     return { stats, critical: crit, waitingOnUs: waiting, tense: esc, markdown: md };
   });
 
   // ======================================================================
-  // 21. Regressions silencieuses : pics de tickets / reouvertures apres un deploiement
+  // 21. Silent regressions: ticket spikes / reopenings after a deployment
   // ======================================================================
   app.get('/intel/regressions', agent, async (req) => {
     const deploys = await many(`SELECT * FROM deploys WHERE org_id=$1 AND component IS NOT NULL AND deployed_at > now() - interval '60 days' ORDER BY deployed_at DESC`, [req.auth.orgId]);
@@ -241,7 +241,7 @@ export default async function intelligence2Routes(app) {
   });
 
   // ======================================================================
-  // 22. ROI de la deflexion avec intervalle de confiance (bootstrap deterministe)
+  // 22. Deflection ROI with confidence interval (deterministic bootstrap)
   // ======================================================================
   app.get('/intel/roi', agent, async (req) => {
     const rows = await many(
@@ -250,7 +250,7 @@ export default async function intelligence2Routes(app) {
                OR EXISTS (SELECT 1 FROM answer_provenance p WHERE p.ticket_id=t.id AND p.accepted)) AS assisted
          FROM tickets t WHERE t.org_id=$1 AND t.resolved_at IS NOT NULL AND t.created_at > now() - interval '90 days'`, [req.auth.orgId]);
     const assisted = rows.filter((r) => r.assisted).map((r) => r.mins), plain = rows.filter((r) => !r.assisted).map((r) => r.mins);
-    if (assisted.length < 3 || plain.length < 3) return { message: 'Pas assez de donnees comparables', assisted: assisted.length, unassisted: plain.length };
+    if (assisted.length < 3 || plain.length < 3) return { message: 'Not enough comparable data', assisted: assisted.length, unassisted: plain.length };
     const base = quantile([...plain].sort((a, b) => a - b), 0.5);
     let seed = 42;
     const rnd = () => { seed = (seed * 1664525 + 1013904223) % 4294967296; return seed / 4294967296; };
@@ -259,11 +259,11 @@ export default async function intelligence2Routes(app) {
       return Math.max(0, base - quantile(sample.sort((a, b) => a - b), 0.5)) * assisted.length / 60;
     }).sort((a, b) => a - b);
     const point = Math.max(0, base - quantile([...assisted].sort((a, b) => a - b), 0.5)) * assisted.length / 60;
-    return { assistedTickets: assisted.length, baselineMedianMinutes: round(base, 1), assistedMedianMinutes: round(quantile([...assisted].sort((a, b) => a - b), 0.5), 1), hoursSaved: round(point, 1), ci95: [round(quantile(sims, 0.025), 1), round(quantile(sims, 0.975), 1)], caveat: 'Comparaison observationnelle : les tickets assistes peuvent etre plus simples.' };
+    return { assistedTickets: assisted.length, baselineMedianMinutes: round(base, 1), assistedMedianMinutes: round(quantile([...assisted].sort((a, b) => a - b), 0.5), 1), hoursSaved: round(point, 1), ci95: [round(quantile(sims, 0.025), 1), round(quantile(sims, 0.975), 1)], caveat: 'Observational comparison: assisted tickets may be simpler.' };
   });
 
   // ======================================================================
-  // 23. Vocabulaire emergent : de nouveaux mots apparaissent dans les tickets
+  // 23. Emerging vocabulary: new words appear in the tickets
   // ======================================================================
   app.get('/intel/terms/emerging', agent, async (req) => {
     const rows = await many(`SELECT title, body, created_at FROM tickets WHERE org_id=$1 AND created_at > now() - interval '35 days'`, [req.auth.orgId]);
@@ -281,7 +281,7 @@ export default async function intelligence2Routes(app) {
   // 17. Reponse sourcee : extractive, citations tracables, ABSTENTION si confiance faible
   // ======================================================================
   app.post('/intel/answer', agent, async (req) => {
-    // Base vide (ni article, ni resolution avec reponse) : on le dit, au lieu d'un « aucune source » qui ressemble a une panne.
+    // Empty base (no article, no resolution with a reply): we say so, instead of a "no source" that looks like an outage.
     const isEmpty = async (orgId) => Number((await one(`SELECT (SELECT count(*) FROM kb_articles WHERE org_id=$1) + (SELECT count(*) FROM ticket_comments c JOIN tickets t ON t.id=c.ticket_id WHERE t.org_id=$1 AND t.status IN ('resolved','closed') AND NOT c.author_is_customer AND NOT c.internal) AS n`, [orgId])).n) === 0;
     const { question, ticketId } = z.object({ question: z.string().trim().min(5).max(2000), ticketId: uuid.optional() }).parse(req.body);
     const arts = await searchKb(req.auth.orgId, question, 3);
@@ -301,7 +301,7 @@ export default async function intelligence2Routes(app) {
     const sem = await semanticAnswer(req.auth.orgId, question, solved).catch(() => null);
     if (!pool.length && !sem?.picked.length) {
       const saved = await one(`INSERT INTO answer_provenance(org_id, ticket_id, question, answer, confidence, citations) VALUES ($1,$2,$3,'',0,'[]') RETURNING id`, [req.auth.orgId, ticketId ?? null, question]);
-      return { id: saved.id, abstained: true, confidence: 0, emptyBase: await isEmpty(req.auth.orgId), reason: 'Aucune source pertinente dans la base de connaissances ni dans les resolutions passees.', citations: [] };
+      return { id: saved.id, abstained: true, confidence: 0, emptyBase: await isEmpty(req.auth.orgId), reason: 'No relevant source in the knowledge base or in the past resolutions.', citations: [] };
     }
     const idx = new BM25(pool.map((p, i) => ({ id: i, text: p.s })));
     const qTokens = [...new Set(tokenize(question))];
@@ -324,7 +324,7 @@ export default async function intelligence2Routes(app) {
     const abstained = confidence < 0.4;
     const answer = abstained ? '' : picked.map((p) => p.s).join(' ');
     const saved = await one(`INSERT INTO answer_provenance(org_id, ticket_id, question, answer, confidence, citations) VALUES ($1,$2,$3,$4,$5,$6) RETURNING id`, [req.auth.orgId, ticketId ?? null, question, answer, confidence, JSON.stringify(citations)]);
-    return { id: saved.id, abstained, confidence, coverage: round(coverage, 3), semanticTop: sem?.top ?? null, answer: abstained ? null : answer, reason: abstained ? 'Confiance insuffisante : mieux vaut une reponse humaine qu\'une reponse inventee.' : undefined, citations };
+    return { id: saved.id, abstained, confidence, coverage: round(coverage, 3), semanticTop: sem?.top ?? null, answer: abstained ? null : answer, reason: abstained ? 'Insufficient confidence: a human answer is better than an invented one.' : undefined, citations };
   });
 
   app.post('/intel/answer/:id/feedback', agent, async (req) => {

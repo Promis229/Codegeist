@@ -5,7 +5,7 @@ import { pool } from './pool.js';
 
 const dir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), 'migrations');
 
-/** Applique les migrations SQL non jouees, chacune dans une transaction, protegees par un verrou consultatif. */
+/** Applies the SQL migrations not yet run, each in a transaction, protected by an advisory lock. */
 export async function migrate(log = console.log) {
   const client = await pool.connect();
   try {

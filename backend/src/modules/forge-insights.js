@@ -4,7 +4,7 @@ import { loomVideos } from '../lib/loom.js';
 
 const round = (n, d = 2) => (n == null ? null : Number(Number(n).toFixed(d)));
 
-/** Vue d'un composant (Compass) : volume, tension et deploiements recents. Les titres sont deja masques (bouclier PII). */
+/** View of a component (Compass): volume, tension and recent deployments. Titles are already masked (PII shield). */
 async function componentInsights(orgId, name) {
   const stats = await one(
     `SELECT count(*) FILTER (WHERE status IN ('open','pending'))::int AS open,
@@ -34,14 +34,14 @@ export default async function forgeInsightRoutes(app) {
     return componentInsights(req.auth.orgId, name);
   });
 
-  // Loom : videos jointes a un texte (description d'une demande), enrichies.
+  // Loom: videos attached to a text (a request description), enriched.
   app.post('/forge/videos', g, async (req) => {
     const { text } = z.object({ text: z.string().max(20000) }).parse(req.body);
     return { videos: await loomVideos(text) };
   });
 
-  // Teamwork Graph : documents de synthese, prets a etre indexes (et donc retrouvables par Rovo Search). AUCUNE donnee client
-  // nominative : seulement des cles de demande, des titres masques et des compteurs.
+  // Teamwork Graph: summary documents, ready to be indexed (hence findable by Rovo Search). NO named customer
+  // data: only request keys, masked titles and counters.
   app.get('/forge/graph/documents', g, async (req) => {
     const orgId = req.auth.orgId;
     const [critical, comps] = await Promise.all([

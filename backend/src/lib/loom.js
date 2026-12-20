@@ -1,8 +1,8 @@
 /**
- * Loom : les clients envoient souvent une video Loom pour montrer un probleme. On detecte ces liens dans le texte d'une demande
- * et on les enrichit (titre, vignette, duree) via l'oEmbed public de Loom.
- * Securite : l'hote interrogé est FIXE (www.loom.com) et l'identifiant est valide strictement ; aucune URL fournie par le client
- * n'est jamais appelee telle quelle. La vignette n'est gardee que si elle est en HTTPS.
+ * Loom: customers often send a Loom video to show a problem. These links are detected in the text of a request
+ * and enriched (title, thumbnail, duration) through Loom's public oEmbed.
+ * Security: the queried host is FIXED (www.loom.com) and the identifier is strictly validated; no customer-supplied URL
+ * is ever called as is. The thumbnail is only kept if it is HTTPS.
  */
 const LOOM = /https:\/\/(?:www\.)?loom\.com\/(?:share|embed)\/([a-f0-9]{32})\b/gi;
 const cache = new Map();
@@ -30,7 +30,7 @@ export async function resolveLoom(url) {
         durationSec: Number.isFinite(j.duration) ? Math.round(j.duration) : null,
       };
     }
-  } catch { /* Loom injoignable : le lien reste utilisable sans enrichissement */ }
+  } catch { /* Loom unreachable: the link stays usable without enrichment */ }
   if (cache.size > 500) cache.clear();
   cache.set(url, { at: Date.now(), value });
   return value;

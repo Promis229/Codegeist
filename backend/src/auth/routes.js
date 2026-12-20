@@ -25,27 +25,27 @@ export default async function authRoutes(app) {
     const body = z.object({
       email: emailSchema, password: passwordSchema,
       displayName: z.string().trim().min(1).max(80), orgName: z.string().trim().min(2).max(80).optional(),
-      // Consentement explicite : les deux cases doivent etre cochees (le serveur refuse sinon, quel que soit le client).
+      // Explicit consent: both boxes must be ticked (the server refuses otherwise, whatever the client).
       acceptTerms: z.literal(true), acceptPrivacy: z.literal(true),
     }).parse(req.body);
     const { user, org } = await createUserWithOrg({ ...body, consent: true }); // email_verified = false
     await audit(org.id, user.id, 'auth.register', 'user', user.id);
     try { await sendVerificationCode(user); }
     catch (e) {
-      // L'e-mail n'a pas pu partir : on defait l'inscription pour que l'utilisateur puisse recommencer
-      // (sinon l'adresse resterait « deja prise » par un compte qu'il ne peut jamais confirmer).
+      // The e-mail could not be sent: we undo the sign-up so that the user can start again
+      // (otherwise the address would stay "already taken" by an account they can never confirm).
       if (e.code === 'email_unavailable') {
         await query('DELETE FROM orgs WHERE id=$1', [org.id]);
         await query('DELETE FROM users WHERE id=$1', [user.id]);
       }
       throw e;
     }
-    // Aucune session avant confirmation : le code recu par email prouve la possession de l'adresse.
+    // No session before confirmation: the code received by e-mail proves ownership of the address.
     reply.code(201);
     return { verificationRequired: true, email: user.email };
   });
 
-  // ---------- Confirmation de l'inscription par code ----------
+  // ---------- Sign-up confirmation by code ----------
   app.post('/auth/verify-email', strict, async (req) => {
     const { email, code } = z.object({ email: emailSchema, code: z.string().regex(/^\d{6}$/, 'Code a 6 chiffres') }).parse(req.body);
     const user = await one('SELECT * FROM users WHERE email=$1', [email]);
@@ -62,7 +62,7 @@ export default async function authRoutes(app) {
     const { email } = z.object({ email: emailSchema }).parse(req.body);
     const user = await one('SELECT * FROM users WHERE email=$1 AND email_verified=false AND disabled=false', [email]);
     if (user) await sendVerificationCode(user).catch((e) => { if (e.status !== 429) throw e; });
-    return { ok: true }; // reponse identique que le compte existe ou non
+    return { ok: true }; // identical response whether the account exists or not
   });
 
   // ---------- Connexion (anti-enumeration, verrouillage, 2FA) ----------
@@ -74,7 +74,7 @@ export default async function authRoutes(app) {
     if (!user) { await dummyVerify(password); throw generic(); }
     if (user.disabled) throw new AppError(403, 'account_disabled', 'Compte desactive');
     if (user.locked_until && new Date(user.locked_until) > new Date()) {
-      throw new AppError(423, 'locked', `Compte verrouille, reessayez dans ${LOCK_MINUTES} minutes maximum`);
+      throw new AppError(423, 'locked', `Account locked, try again in ${LOCK_MINUTES} minutes at most`);
     }
     const ok = await verifyPassword(user.password_hash, password);
     if (!ok) {
@@ -91,9 +91,9 @@ export default async function authRoutes(app) {
     await query('UPDATE users SET failed_logins=0, locked_until=NULL WHERE id=$1', [user.id]);
 
     if (!user.email_verified) {
-      // Mot de passe correct mais adresse non confirmee : on renvoie un nouveau code et on bloque la session.
+      // Correct password but unconfirmed address: we send a new code and block the session.
       await sendVerificationCode(user).catch((e) => { if (e.status !== 429) throw e; });
-      throw new AppError(403, 'email_not_verified', 'Confirmez votre email : un code vient de vous etre envoye', { email: user.email });
+      throw new AppError(403, 'email_not_verified', 'Confirm your e-mail: a code has just been sent to you', { email: user.email });
     }
 
     if (user.totp_enabled) {
@@ -104,8 +104,8 @@ export default async function authRoutes(app) {
   });
 
   // ---------- Entree demo (opt-in : DEMO_LOGIN=true) ----------
-  // Pour un deploiement de presentation sans serveur d'e-mail. La session est celle d'un AGENT de l'organisation de
-  // demonstration : jamais administrateur (ni export, ni cles d'API, ni audit), et jamais une autre organisation.
+  // For a showcase deployment without an e-mail server. The session is that of an AGENT of the
+  // demonstration organization: never an administrator (no export, no API keys, no audit), and never another organization.
   app.post('/auth/demo', strict, async (req) => {
     if (!env.demoLogin) throw notFound('Route inconnue');
     const user = await one(`SELECT u.* FROM users u JOIN memberships m ON m.user_id=u.id JOIN orgs o ON o.id=m.org_id
@@ -186,31 +186,31 @@ export default async function authRoutes(app) {
   app.post('/auth/switch-org', { preHandler: app.guard('viewer') }, async (req) => {
     const { orgId } = z.object({ orgId: z.string().uuid() }).parse(req.body);
     const m = await one('SELECT role FROM memberships WHERE user_id=$1 AND org_id=$2', [req.auth.userId, orgId]);
-    if (!m) throw forbidden('Vous n\'etes pas membre de cette organisation');
+    if (!m) throw forbidden('You are not a member of this organization');
     return { accessToken: await signAccess({ userId: req.auth.userId, orgId, role: m.role }), orgId, role: m.role };
   });
 
-  // ---------- Mot de passe ----------
+  // ---------- Password ----------
   app.post('/auth/password/change', { ...strict, preHandler: app.guard('viewer') }, async (req) => {
     const { current, next } = z.object({ current: z.string().optional(), next: passwordSchema }).parse(req.body);
     const user = await one('SELECT password_hash FROM users WHERE id=$1', [req.auth.userId]);
-    if (user.password_hash && !(await verifyPassword(user.password_hash, current ?? ''))) throw new AppError(401, 'wrong_password', 'Mot de passe actuel incorrect');
+    if (user.password_hash && !(await verifyPassword(user.password_hash, current ?? ''))) throw new AppError(401, 'wrong_password', 'Current password is incorrect');
     await query('UPDATE users SET password_hash=$2 WHERE id=$1', [req.auth.userId, await hashPassword(next)]);
-    // Toutes les autres sessions sont invalidees.
+    // All the other sessions are invalidated.
     await query('UPDATE refresh_tokens SET revoked_at = coalesce(revoked_at, now()) WHERE user_id=$1', [req.auth.userId]);
     await audit(req.auth.orgId, req.auth.userId, 'auth.password_changed', 'user', req.auth.userId);
     return { ok: true };
   });
 
-  // Reponse identique que le compte existe ou non (anti-enumeration).
+  // Identical response whether the account exists or not (anti-enumeration).
   app.post('/auth/password/forgot', strict, async (req) => {
     const { email } = z.object({ email: emailSchema }).parse(req.body);
     const user = await one('SELECT id, email FROM users WHERE email=$1 AND disabled=false', [email]);
     if (user) {
       const token = randomToken(32);
       await query(`INSERT INTO password_resets(user_id, token_hash, expires_at) VALUES ($1,$2, now() + interval '30 minutes')`, [user.id, sha256(token)]);
-      // La reponse reste identique que l'envoi reussisse ou non (anti-enumeration) ; l'echec est journalise par le mailer.
-      await sendMail({ to: user.email, subject: 'Reinitialisation du mot de passe Kairos', text: `${env.webUrl}/reset?token=${token}` }).catch(() => {});
+      // The response stays identical whether the sending succeeds or not (anti-enumeration); the failure is logged by the mailer.
+      await sendMail({ to: user.email, subject: 'Kairos password reset', text: `${env.webUrl}/reset?token=${token}` }).catch(() => {});
     }
     return { ok: true };
   });
@@ -227,7 +227,7 @@ export default async function authRoutes(app) {
       await db.query('UPDATE refresh_tokens SET revoked_at = coalesce(revoked_at, now()) WHERE user_id=$1', [r.user_id]);
       return r.user_id;
     });
-    if (!used) throw new AppError(400, 'invalid_link', 'Lien invalide ou expire');
+    if (!used) throw new AppError(400, 'invalid_link', 'Invalid or expired link');
     return { ok: true };
   });
 
@@ -258,7 +258,7 @@ export default async function authRoutes(app) {
   app.post('/auth/2fa/disable', { ...strict, preHandler: app.guard('viewer') }, async (req) => {
     const { code, password } = z.object({ code: z.string(), password: z.string().optional() }).parse(req.body);
     const user = await one('SELECT * FROM users WHERE id=$1', [req.auth.userId]);
-    if (user.password_hash && !(await verifyPassword(user.password_hash, password ?? ''))) throw new AppError(401, 'wrong_password', 'Mot de passe incorrect');
+    if (user.password_hash && !(await verifyPassword(user.password_hash, password ?? ''))) throw new AppError(401, 'wrong_password', 'Incorrect password');
     if (!user.totp_enabled || !verifyTotp(decrypt(user.totp_secret_enc, "totp"), code)) throw new AppError(400, 'invalid_code', 'Code invalide');
     await query('UPDATE users SET totp_enabled=false, totp_secret_enc=NULL WHERE id=$1', [req.auth.userId]);
     await query('DELETE FROM recovery_codes WHERE user_id=$1', [req.auth.userId]);
@@ -303,7 +303,7 @@ export default async function authRoutes(app) {
     );
     await audit(req.auth.orgId, req.auth.userId, 'apikey.created', 'api_key', row.id, { name: b.name, scopes: b.scopes });
     reply.code(201);
-    return { ...row, key }; // la cle en clair n'est montree qu'une fois
+    return { ...row, key }; // the plain key is only shown once
   });
 
   app.delete('/api-keys/:id', { preHandler: app.guard('admin') }, async (req) => {

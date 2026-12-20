@@ -9,8 +9,8 @@ import { signPurpose, verifyPurpose } from './tokens.js';
 
 const ALLOWED_REDIRECTS = () => [`${env.webUrl}/auth/callback`, 'kairos://auth/callback'];
 
-// En test uniquement, les fournisseurs sont remplaces par un faux serveur local (OAUTH_TEST_BASE) : on verifie tout le flux
-// (PKCE, etat signe, echange du code, profil, liaison de compte) sans identifiants reels. Ignore hors test.
+// In tests only, the providers are replaced by a fake local server (OAUTH_TEST_BASE): the whole flow is checked
+// (PKCE, signed state, code exchange, profile, account linking) without real credentials. Ignored outside tests.
 const testBase = () => (env.isTest ? process.env.OAUTH_TEST_BASE || '' : '');
 
 const PROVIDERS = {
@@ -41,7 +41,7 @@ const PROVIDERS = {
       if (!u.ok || !e.ok) throw new AppError(502, 'oauth_upstream', 'Profil GitHub indisponible');
       const user = await u.json();
       const emails = await e.json();
-      // On ne fait confiance qu'a un email principal VERIFIE (sinon risque de prise de controle de compte).
+      // Only a VERIFIED primary e-mail is trusted (otherwise there is an account takeover risk).
       const primary = emails.find((x) => x.primary && x.verified);
       return { id: String(user.id), email: primary?.email ?? null, emailVerified: !!primary, name: user.name ?? user.login, avatar: user.avatar_url };
     },
@@ -60,7 +60,7 @@ export default async function oauthRoutes(app) {
     const { provider } = z.object({ provider: z.enum(['google', 'github']) }).parse(req.params);
     const { redirect } = z.object({ redirect: z.string().optional() }).parse(req.query);
     const p = PROVIDERS[provider];
-    if (!enabled(p)) throw new AppError(501, 'oauth_not_configured', `${provider} n'est pas configure sur ce serveur`);
+    if (!enabled(p)) throw new AppError(501, 'oauth_not_configured', `${provider} is not configured on this server`);
     const target = redirect ?? ALLOWED_REDIRECTS()[0];
     if (!ALLOWED_REDIRECTS().includes(target)) throw badRequest('redirect non autorise'); // anti open-redirect
     const verifier = pkce.verifier();
@@ -75,8 +75,8 @@ export default async function oauthRoutes(app) {
     return reply.redirect(url.toString());
   });
 
-  // Le navigateur arrive ici depuis le fournisseur : en cas d'echec (acces refuse, email non verifie, etat invalide…) on
-  // le renvoie vers l'APPLICATION avec un code d'erreur dans le fragment, jamais vers une page JSON brute.
+  // The browser arrives here from the provider: on failure (access denied, unverified e-mail, invalid state...) we
+  // send it back to the APPLICATION with an error code in the fragment, never to a raw JSON page.
   app.get('/auth/oauth/:provider/callback', { config: { rateLimit: { distributed: true, max: env.strictRate * 2, timeWindow: '1 minute' } } }, async (req, reply) => {
     const back = (code, redirect = ALLOWED_REDIRECTS()[0]) => reply.redirect(`${redirect}#${new URLSearchParams({ error: code })}`);
     const parsedProvider = z.enum(['google', 'github']).safeParse(req.params.provider);
@@ -102,7 +102,7 @@ export default async function oauthRoutes(app) {
       });
       const tokenJson = await tokenRes.json().catch(() => ({}));
       if (!tokenRes.ok || !tokenJson.access_token) {
-        req.log.warn({ provider, status: tokenRes.status, error: tokenJson.error, description: tokenJson.error_description }, 'oauth: echange du code refuse'); // jamais de secret ni de code
+        req.log.warn({ provider, status: tokenRes.status, error: tokenJson.error, description: tokenJson.error_description }, 'oauth: code exchange refused'); // never a secret nor a code
         return back('oauth_exchange_failed', redirect);
       }
 
@@ -116,9 +116,9 @@ export default async function oauthRoutes(app) {
         if (existing) {
           userId = existing.id;
           if (!existing.email_verified) {
-            // Anti "pre-piratage" : un tiers a pu creer ce compte avec l'email de la victime et SON mot de passe.
-            // Le fournisseur prouve que l'email appartient a l'utilisateur OAuth : on efface le mot de passe
-            // inconnu, on coupe toutes les sessions et on marque l'email comme verifie.
+            // Anti "pre-hijacking": a third party may have created this account with the victim's e-mail and THEIR password.
+            // The provider proves the e-mail belongs to the OAuth user: we erase the unknown password,
+            // cut every session and mark the e-mail as verified.
             await query('UPDATE users SET password_hash=NULL, totp_enabled=false, totp_secret_enc=NULL, email_verified=true WHERE id=$1', [existing.id]);
             await query('UPDATE refresh_tokens SET revoked_at = coalesce(revoked_at, now()) WHERE user_id=$1', [existing.id]);
           }
@@ -133,7 +133,7 @@ export default async function oauthRoutes(app) {
 
       const session = await startSession(userId, { ip: req.ip, userAgent: req.headers['user-agent'] });
       await audit(session.orgId, userId, `auth.oauth_${provider}`, 'user', userId);
-      // Les jetons voyagent dans le FRAGMENT (#), jamais envoyes aux serveurs ni aux journaux de proxy.
+      // The tokens travel in the FRAGMENT (#), never sent to servers nor to proxy logs.
       const frag = new URLSearchParams({ access: session.accessToken, refresh: session.refreshToken }).toString();
       return reply.redirect(`${redirect}#${frag}`);
     } catch (e) {

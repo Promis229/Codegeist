@@ -8,7 +8,7 @@ import { CONNECTORS, loadConfig } from '../integrations/index.js';
 const PUBLIC = 'id, kind, name, events, enabled, last_status, last_error, last_run_at, created_at';
 const uuid = z.string().uuid();
 
-/** Administration des connecteurs (Statuspage, Trello). Les secrets sont chiffres et ne ressortent jamais. */
+/** Administration of the connectors (Statuspage, Trello). Secrets are encrypted and never come back out. */
 export default async function integrationRoutes(app) {
   const admin = { preHandler: app.guard('admin') };
 
@@ -22,7 +22,7 @@ export default async function integrationRoutes(app) {
     const connector = CONNECTORS[b.kind];
     const parsed = connector.configSchema.safeParse(b.config);
     if (!parsed.success) throw badRequest(parsed.error.issues.map((i) => `${i.path.join('.')} : ${i.message}`).join(' ; '));
-    // On ne sauvegarde jamais une configuration qu'on n'a pas pu verifier aupres du service.
+    // We never save a configuration that could not be verified with the service.
     let check;
     try { check = await connector.verify(parsed.data); } catch (e) { throw badRequest(`Connexion refusee : ${String(e.message).slice(0, 160)}`); }
     const row = await one(
@@ -59,7 +59,7 @@ export default async function integrationRoutes(app) {
     catch (e) { return { ok: false, error: String(e.message).slice(0, 200) }; }
   });
 
-  // Publier sur Statuspage est PUBLIC : action explicite d'un administrateur, avec confirmation obligatoire, journalisee.
+  // Publishing on Statuspage is PUBLIC: explicit action of an administrator, with mandatory confirmation, logged.
   app.post('/integrations/:id/publish-incident', admin, async (req, reply) => {
     const { id } = z.object({ id: uuid }).parse(req.params);
     const b = z.object({
@@ -68,7 +68,7 @@ export default async function integrationRoutes(app) {
       impact: z.enum(['none', 'minor', 'major', 'critical']).optional(), confirm: z.literal(true),
     }).parse(req.body);
     const row = await one(`SELECT * FROM integrations WHERE id=$1 AND org_id=$2 AND kind='statuspage' AND enabled`, [id, req.auth.orgId]);
-    if (!row) throw notFound('Connecteur Statuspage introuvable ou desactive');
+    if (!row) throw notFound('Statuspage connector not found or disabled');
     let out;
     try { out = await CONNECTORS.statuspage.publishIncident(loadConfig(row), b); }
     catch (e) { throw badRequest(`Publication refusee : ${String(e.message).slice(0, 160)}`); }

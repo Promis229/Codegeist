@@ -24,17 +24,17 @@ const previousKey = env.jwtSecretPrevious ? new TextEncoder().encode(env.jwtSecr
 
 export async function verifyAccess(token) {
   const opts = { issuer: ISS, audience: 'kairos-api', algorithms: ['HS256'] };
-  // Rotation du secret sans deconnecter personne : on signe avec le nouveau, on accepte encore l'ancien le temps de l'expiration.
+  // Secret rotation without signing anyone out: we sign with the new one and still accept the old one until it expires.
   for (const k of previousKey ? [key, previousKey] : [key]) {
     try {
       const { payload } = await jwtVerify(token, k, opts);
       return { userId: payload.sub, orgId: payload.org, role: payload.role };
-    } catch { /* essaie la cle suivante */ }
+    } catch { /* try the next key */ }
   }
-  throw unauthorized('Jeton invalide ou expire');
+  throw unauthorized('Invalid or expired token');
 }
 
-/** Emet un refresh token opaque (stocke hache). Une "famille" regroupe toute la chaine de rotation. */
+/** Issues an opaque refresh token (stored hashed). A "family" groups the whole rotation chain. */
 export async function issueRefresh(userId, meta = {}, familyId = crypto.randomUUID()) {
   const token = randomToken(48);
   const row = await one(
@@ -48,24 +48,24 @@ export async function issueRefresh(userId, meta = {}, familyId = crypto.randomUU
 const REUSE_GRACE_MS = 10_000;
 
 /**
- * Rotation : chaque refresh token est a usage unique. Si un token deja consomme est rejoue
- * (signe de vol), TOUTE la famille est revoquee et l'utilisateur doit se reconnecter.
+ * Rotation: each refresh token is single-use. If an already consumed token is replayed
+ * (a sign of theft), the WHOLE family is revoked and the user has to sign in again.
  */
 export async function rotateRefresh(presented, meta = {}) {
   const hash = sha256(presented);
-  // Ne JAMAIS lever d'exception dans la transaction : le ROLLBACK annulerait la revocation de la famille.
+  // NEVER throw inside the transaction: the ROLLBACK would undo the family revocation.
   const out = await tx(async (db) => {
     const row = await db.one('SELECT * FROM refresh_tokens WHERE token_hash=$1 FOR UPDATE', [hash]);
     if (!row) return { error: 'Session inconnue' };
     if (row.revoked_at || row.replaced_by) {
-      // Tolerance de rejeu (10 s) : deux onglets ou un rechargement rapide presentent legitimement le meme jeton presque
-      // en meme temps. Si le jeton vient d'etre remplace et que son remplacant est toujours actif, on emet un jeton
-      // « frere » dans la meme famille au lieu de crier au vol. Au-dela, ou si la famille a ete fermee (deconnexion), c'est un rejeu.
+      // Replay tolerance (10 s): two tabs or a quick reload legitimately present the same token almost
+      // at the same time. If the token was just replaced and its replacement is still active, we issue a
+      // "sibling" token in the same family instead of crying theft. Beyond that, or if the family was closed (sign-out), it is a replay.
       const replacement = row.replaced_by ? await db.one('SELECT revoked_at FROM refresh_tokens WHERE id=$1', [row.replaced_by]) : null;
       const recent = row.replaced_by && row.revoked_at && Date.now() - new Date(row.revoked_at).getTime() < REUSE_GRACE_MS;
       if (!(recent && replacement && !replacement.revoked_at)) {
         await db.query('UPDATE refresh_tokens SET revoked_at = coalesce(revoked_at, now()) WHERE family_id=$1', [row.family_id]);
-        return { error: 'Reutilisation de jeton detectee : session revoquee' };
+        return { error: 'Token reuse detected: session revoked' };
       }
       if (new Date(row.expires_at) < new Date()) return { error: 'Session expiree' };
       const sibling = randomToken(48);
@@ -113,6 +113,6 @@ export async function verifyPurpose(purpose, token) {
     if (payload.purpose !== purpose) throw new Error('purpose');
     return payload;
   } catch {
-    throw unauthorized('Jeton invalide ou expire');
+    throw unauthorized('Invalid or expired token');
   }
 }

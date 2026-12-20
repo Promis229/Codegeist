@@ -51,7 +51,7 @@ describe('Chiffrement au repos : trousseau, contexte, rotation', () => {
     const ct = Buffer.from(parts[4], 'base64url'); ct[0] ^= 1; parts[4] = ct.toString('base64url');
     assert.throws(() => crypto.decrypt(parts.join('.'), 'pii'));
     const swapKid = crypto.encrypt('valeur', 'pii').split('.'); swapKid[1] = '00000000';
-    assert.throws(() => crypto.decrypt(swapKid.join('.'), 'pii'), /cle de chiffrement inconnue/);
+    assert.throws(() => crypto.decrypt(swapKid.join('.'), 'pii'), /unknown encryption key/);
   });
   it('still reads the old v1 blobs and requests their rotation', async () => {
     // Builds a blob in the legacy format (raw key, no context).

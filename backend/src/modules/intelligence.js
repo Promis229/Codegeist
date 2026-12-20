@@ -17,11 +17,11 @@ const hours = (a, b) => (new Date(b) - new Date(a)) / 3_600_000;
 
 async function getTicket(orgId, id) {
   const t = await one('SELECT * FROM tickets WHERE id=$1 AND org_id=$2', [id, orgId]);
-  if (!t) throw notFound('Ticket introuvable');
+  if (!t) throw notFound('Ticket not found');
   return t;
 }
 
-/** Decoupe un texte en phrases exploitables (>= 4 mots). */
+/** Splits a text into usable sentences (>= 4 words). */
 export function sentences(text) {
   return String(text ?? '').split(/(?<=[.!?])\s+|\n+/).map((s) => s.trim()).filter((s) => s.split(/\s+/).length >= 4);
 }
@@ -30,7 +30,7 @@ export default async function intelligenceRoutes(app) {
   const agent = { preHandler: app.guard('agent') };
 
   // ======================================================================
-  // 1. Trajectoire de frustration : predit l'escalade AVANT qu'elle arrive
+  // 1. Frustration trajectory: predicts the escalation BEFORE it happens
   // ======================================================================
   app.get('/intel/tickets/:id/frustration', agent, async (req) => {
     const { id } = z.object({ id: uuid }).parse(req.params);
@@ -40,9 +40,9 @@ export default async function intelligenceRoutes(app) {
     const series = [{ at: t.created_at, sentiment: sentiment(`${t.title} ${t.body}`), frustration: frustration(`${t.title} ${t.body}`) },
       ...customer.map((c) => ({ at: c.created_at, sentiment: c.sentiment, frustration: frustration(c.body) }))];
     const slope = linreg(series.map((s) => s.sentiment)).slope;
-    // EMA : les derniers messages pesent plus
+    // EMA: the latest messages weigh more
     const ema = series.reduce((acc, s) => 0.5 * s.frustration + 0.5 * acc, series[0].frustration);
-    // Silence de l'equipe apres le dernier message client
+    // Team silence after the customer's last message
     const last = cs.at(-1);
     const waitingH = last?.author_is_customer || !cs.length ? hours(last?.created_at ?? t.created_at, new Date()) : 0;
     const gaps = [];
@@ -50,14 +50,14 @@ export default async function intelligenceRoutes(app) {
     const risk = sigmoid(3.2 * ema - 2.4 * slope + 0.12 * Math.min(waitingH, 48) / 4 + 0.6 * t.reopened_count + (t.priority === 'critical' ? 0.4 : 0) - 1.9);
     const drivers = [];
     if (ema > 0.4) drivers.push({ factor: 'frustration_elevee', detail: `niveau lisse ${round(ema)}` });
-    if (slope < -0.05) drivers.push({ factor: 'ton_en_degradation', detail: `pente ${round(slope, 3)} par message` });
+    if (slope < -0.05) drivers.push({ factor: 'ton_en_degradation', detail: `slope ${round(slope, 3)} per message` });
     if (waitingH > 8) drivers.push({ factor: 'client_sans_reponse', detail: `${round(waitingH, 1)} h d'attente` });
     if (t.reopened_count) drivers.push({ factor: 'reouverture', detail: `${t.reopened_count} fois` });
     const level = risk > 0.66 ? 'high' : risk > 0.4 ? 'medium' : 'low';
     return {
       ticketId: id, escalationRisk: round(risk, 3), level, trend: slope < -0.05 ? 'worsening' : slope > 0.05 ? 'improving' : 'stable',
       series: series.map((s) => ({ at: s.at, sentiment: round(s.sentiment), frustration: round(s.frustration) })), meanAgentGapHours: gaps.length ? round(mean(gaps), 1) : null, drivers,
-      recommendation: level === 'high' ? 'Reponse humaine prioritaire dans l\'heure, ton empathique, proposer un appel.' : level === 'medium' ? 'Accuser reception et donner un delai precis.' : 'Suivi normal.',
+      recommendation: level === 'high' ? 'Priority human reply within the hour, empathetic tone, offer a call.' : level === 'medium' ? 'Acknowledge receipt and give a precise delay.' : 'Normal follow-up.',
     };
   });
 
@@ -82,7 +82,7 @@ export default async function intelligenceRoutes(app) {
   });
 
   // ======================================================================
-  // 3. Peremption de la connaissance : quelles pages Confluence mentent encore ?
+  // 3. Knowledge staleness: which Confluence pages are still lying?
   // ======================================================================
   app.get('/intel/kb/decay', agent, async (req) => {
     const rows = await many(
@@ -94,11 +94,11 @@ export default async function intelligenceRoutes(app) {
     const items = rows.map((a) => {
       const ageDays = (Date.now() - new Date(a.last_verified_at ?? a.updated_at)) / DAY;
       const votes = a.helpful + a.unhelpful;
-      const unhelpfulRatio = (a.unhelpful + 1) / (votes + 2); // lissage de Laplace
+      const unhelpfulRatio = (a.unhelpful + 1) / (votes + 2); // Laplace smoothing
       const reopenRate = a.uses ? a.reopened_uses / a.uses : 0;
       const decay = 0.35 * clamp(ageDays / 365, 0, 1) + 0.3 * unhelpfulRatio + 0.35 * reopenRate;
       const reasons = [];
-      const reasonCodes = []; // meme information, structuree : le client la traduit
+      const reasonCodes = []; // same information, structured: the client translates it
       if (ageDays > 180) { reasons.push(`non verifie depuis ${Math.round(ageDays)} jours`); reasonCodes.push({ code: 'stale', n: Math.round(ageDays) }); }
       if (votes >= 3 && a.unhelpful / votes > 0.4) { reasons.push(`${Math.round((a.unhelpful / votes) * 100)} % de retours negatifs`); reasonCodes.push({ code: 'unhelpful', n: Math.round((a.unhelpful / votes) * 100) }); }
       if (a.uses >= 2 && reopenRate > 0.25) { reasons.push(`${a.reopened_uses}/${a.uses} tickets cites ont ete rouverts`); reasonCodes.push({ code: 'reopened', a: a.reopened_uses, b: a.uses }); }
@@ -108,7 +108,7 @@ export default async function intelligenceRoutes(app) {
   });
 
   // ======================================================================
-  // 4. Lacunes de connaissance ("ghost knowledge") + brouillon d'article
+  // 4. Knowledge gaps ("ghost knowledge") + article draft
   // ======================================================================
   app.get('/intel/kb/gaps', agent, async (req) => {
     const tickets = await many(
@@ -126,7 +126,7 @@ export default async function intelligenceRoutes(app) {
       const best = idx.search(t.title, 1)[0];
       return !best || best.matched.length / q.length < 0.4;
     }).map((t) => ({ ...t, set: new Set(tokenize(`${t.title} ${t.body}`)) }));
-    // Regroupement glouton par chevauchement de vocabulaire
+    // Greedy grouping by vocabulary overlap
     const clusters = [];
     for (const t of uncovered) {
       const home = clusters.find((c) => jaccard(c.centroid, t.set) >= 0.22);
@@ -142,21 +142,21 @@ export default async function intelligenceRoutes(app) {
         size: c.items.length, avgFrustration: round(mean(c.items.map((i) => i.frustration)), 3), topTerms: terms,
         impact: round(c.items.length * (1 + mean(c.items.map((i) => i.frustration))), 2),
         tickets: c.items.slice(0, 6).map((i) => ({ id: i.id, key: i.key, title: i.title })),
-        symptom: excerpt(c.items[0].body || c.items[0].title, 300), steps, // donnees brutes : le client compose le brouillon dans sa langue
-        draft: { title: `Comment resoudre : ${c.items[0].title}`, body: `## Symptome\n${excerpt(c.items[0].body || c.items[0].title, 300)}\n\n## Resolution\n${steps.length ? steps.map((s, i) => `${i + 1}. ${s}`).join('\n') : '_A completer : aucune resolution documentee dans les tickets._'}\n\n_Brouillon genere a partir de ${c.items.length} tickets sans documentation._` },
+        symptom: excerpt(c.items[0].body || c.items[0].title, 300), steps, // raw data: the client composes the draft in its language
+        draft: { title: `How to resolve: ${c.items[0].title}`, body: `## Symptom\n${excerpt(c.items[0].body || c.items[0].title, 300)}\n\n## Resolution\n${steps.length ? steps.map((s, i) => `${i + 1}. ${s}`).join('\n') : '_To complete: no resolution documented in the tickets._'}\n\n_Draft generated from ${c.items.length} undocumented tickets._` },
       };
     }).sort((a, b) => b.impact - a.impact);
     return { uncoveredTickets: uncovered.length, gaps: out };
   });
 
   // ======================================================================
-  // 5. Experts reels : qui a REELLEMENT resolu des problemes similaires, vite et sans reouverture
+  // 5. Real experts: who ACTUALLY resolved similar problems, quickly and without reopening
   // ======================================================================
   app.get('/intel/experts', agent, async (req) => {
     const { ticketId, q } = z.object({ ticketId: uuid.optional(), q: z.string().max(500).optional() }).parse(req.query);
     let text = q;
     if (ticketId) { const t = await getTicket(req.auth.orgId, ticketId); text = `${t.title} ${t.body}`; }
-    if (!text) throw badRequest('Fournir ticketId ou q');
+    if (!text) throw badRequest('Provide ticketId or q');
     const solved = await many(
       `SELECT t.id, t.key, t.title, t.body, t.assignee_id, t.reopened_count, EXTRACT(EPOCH FROM (t.resolved_at - t.created_at))/3600 AS hrs, u.display_name
          FROM tickets t JOIN users u ON u.id=t.assignee_id WHERE t.org_id=$1 AND t.resolved_at IS NOT NULL AND t.assignee_id IS NOT NULL
@@ -182,7 +182,7 @@ export default async function intelligenceRoutes(app) {
   });
 
   // ======================================================================
-  // 7. "Murmure de churn" : risque d'attrition d'un client
+  // 7. "Churn whisper": a customer's attrition risk
   // ======================================================================
   const churnFor = async (orgId, customerId) => {
     const c = await one('SELECT * FROM customers WHERE id=$1 AND org_id=$2', [customerId, orgId]);
@@ -213,23 +213,23 @@ export default async function intelligenceRoutes(app) {
   });
 
   // ======================================================================
-  // 10. Garde-fou de reponse : ton, promesses risquees, juridique, PII, structure
+  // 10. Reply guard: tone, risky promises, legal, PII, structure
   // ======================================================================
   app.post('/intel/reply/guard', agent, async (req) => {
     const { body, ticketId } = z.object({ body: z.string().min(1).max(10000), ticketId: uuid.optional() }).parse(req.body);
     const issues = [];
-    // `code` + `params` permettent au client d'afficher le message dans sa langue ; `message` reste un repli lisible.
+    // `code` + `params` let the client display the message in its language; `message` stays a readable fallback.
     const add = (severity, code, message, params) => issues.push({ severity, code, message, ...(params ? { params } : {}) });
     const n = body.toLowerCase();
-    if (/\b(garanti|guarantee[sd]?|100 ?%|sans aucun doute|certain que|jamais plus|never happen again|promis|promise)\b/.test(n)) add('high', 'promesse_ferme', 'Promesse ferme ou garantie : risque contractuel. Preferer un engagement mesurable.');
-    if (/\b(notre faute|our fault|nous sommes responsables|we are liable|responsabilit|dedommag|compensation|indemn)/.test(n)) add('high', 'responsabilite', 'Reconnaissance de responsabilite ou indemnisation : a valider par le juridique.');
-    if (/\b(vous auriez du|you should have|c'est votre faute|your fault|vous n'avez pas lu|as i already said|comme deja dit)/.test(n)) add('medium', 'blame_client', 'Formulation qui renvoie la faute au client.');
+    if (/\b(garanti|guarantee[sd]?|100 ?%|sans aucun doute|certain que|jamais plus|never happen again|promis|promise)\b/.test(n)) add('high', 'promesse_ferme', 'Firm promise or guarantee: contractual risk. Prefer a measurable commitment.');
+    if (/\b(notre faute|our fault|nous sommes responsables|we are liable|responsabilit|dedommag|compensation|indemn)/.test(n)) add('high', 'responsabilite', 'Admission of liability or compensation: to be validated by legal.');
+    if (/\b(vous auriez du|you should have|c'est votre faute|your fault|vous n'avez pas lu|as i already said|comme deja dit)/.test(n)) add('medium', 'blame_client', 'Wording that blames the customer.');
     const letters = body.replace(/[^A-Za-z]/g, '');
-    if (letters.length > 20 && body.replace(/[^A-Z]/g, '').length / letters.length > 0.3) add('medium', 'majuscules', 'Trop de majuscules : ton percu comme agressif.');
-    if ((body.match(/!/g) ?? []).length > 2) add('low', 'exclamations', 'Trop de points d\'exclamation.');
-    if (!/\b(bonjour|bonsoir|salut|hello|hi|dear|cher|chere)\b/.test(n)) add('low', 'salutation', 'Pas de formule d\'accueil.');
-    if (!/\b(cordialement|bien a vous|regards|best|sincerely|merci|thanks|thank you)\b/.test(n)) add('low', 'cloture', 'Pas de formule de cloture.');
-    if (body.length > 2500) add('low', 'longueur', 'Reponse tres longue : privilegier des etapes numerotees.');
+    if (letters.length > 20 && body.replace(/[^A-Z]/g, '').length / letters.length > 0.3) add('medium', 'majuscules', 'Too many capital letters: tone perceived as aggressive.');
+    if ((body.match(/!/g) ?? []).length > 2) add('low', 'exclamations', 'Too many exclamation marks.');
+    if (!/\b(bonjour|bonsoir|salut|hello|hi|dear|cher|chere)\b/.test(n)) add('low', 'salutation', 'No greeting.');
+    if (!/\b(cordialement|bien a vous|regards|best|sincerely|merci|thanks|thank you)\b/.test(n)) add('low', 'cloture', 'No closing phrase.');
+    if (body.length > 2500) add('low', 'longueur', 'Very long reply: prefer numbered steps.');
     const pii = redactPII(body);
     if (pii.findings.length) add('high', 'donnee_personnelle', `${pii.findings.length} donnee(s) personnelle(s) detectee(s) (${[...new Set(pii.findings.map((f) => f.kind))].join(', ')}).`, { n: pii.findings.length, kinds: [...new Set(pii.findings.map((f) => f.kind))].join(', ') });
     if (sentiment(body) < -0.25) add('medium', 'ton_negatif', 'Ton globalement negatif.');
@@ -237,7 +237,7 @@ export default async function intelligenceRoutes(app) {
     if (ticketId) {
       const t = await getTicket(req.auth.orgId, ticketId);
       lang = { ticket: t.lang, reply: detectLang(body) };
-      if (lang.ticket !== lang.reply) add('medium', 'langue', `Le client ecrit en ${lang.ticket}, la reponse semble en ${lang.reply}.`, { ticket: lang.ticket, reply: lang.reply });
+      if (lang.ticket !== lang.reply) add('medium', 'langue', `The customer writes in ${lang.ticket}, the reply seems to be in ${lang.reply}.`, { ticket: lang.ticket, reply: lang.reply });
     }
     const penalty = { high: 30, medium: 12, low: 4 };
     const score = clamp(100 - issues.reduce((s, i) => s + penalty[i.severity], 0), 0, 100);
@@ -245,7 +245,7 @@ export default async function intelligenceRoutes(app) {
   });
 
   // ======================================================================
-  // 11. Bouclier PII : apercu de redaction + revelation tracee (admin)
+  // 11. PII shield: redaction preview + traced reveal (admin)
   // ======================================================================
   app.post('/intel/pii/redact', agent, async (req) => {
     const { text } = z.object({ text: z.string().max(20000) }).parse(req.body);
@@ -257,13 +257,13 @@ export default async function intelligenceRoutes(app) {
     const { token, reason } = z.object({ token: z.string().max(80), reason: z.string().trim().min(8).max(300) }).parse(req.body);
     const row = await one('SELECT kind, value_enc, ticket_id FROM pii_vault WHERE org_id=$1 AND token=$2', [req.auth.orgId, token]);
     if (!row) throw notFound('Jeton inconnu');
-    // Toute revelation est inscrite dans le journal infalsifiable, avec la justification.
+    // Every reveal is written to the tamper-evident log, with the justification.
     await audit(req.auth.orgId, req.auth.userId, 'pii.revealed', 'ticket', row.ticket_id, { token, kind: row.kind, reason });
     return { kind: row.kind, value: decrypt(row.value_enc, 'pii') };
   });
 
   // ======================================================================
-  // 12. Rejeu de resolution : comment ce ticket a-t-il vraiment ete resolu ?
+  // 12. Resolution replay: how was this ticket really resolved?
   // ======================================================================
   app.get('/intel/tickets/:id/replay', agent, async (req) => {
     const { id } = z.object({ id: uuid }).parse(req.params);
@@ -278,7 +278,7 @@ export default async function intelligenceRoutes(app) {
     ].sort((a, b) => new Date(a.at) - new Date(b.at));
     let prev = new Date(t.created_at);
     for (const s of timeline) { s.sincePreviousMin = Math.round((new Date(s.at) - prev) / 60000); prev = new Date(s.at); }
-    // Point de bascule : reponse agent suivie de la plus forte hausse de sentiment client
+    // Tipping point: agent reply followed by the largest rise in customer sentiment
     let turning = null;
     const pub = cs.filter((c) => !c.internal).sort((a, b) => new Date(a.created_at) - new Date(b.created_at));
     pub.forEach((c, i) => {
@@ -296,14 +296,14 @@ export default async function intelligenceRoutes(app) {
   });
 
   // ======================================================================
-  // 13. Synthese de runbook a partir de tickets resolus
+  // 13. Runbook synthesis from resolved tickets
   // ======================================================================
   app.post('/intel/runbooks/synthesize', agent, async (req) => {
     const { ticketIds, title, save } = z.object({ ticketIds: z.array(uuid).min(1).max(30), title: z.string().max(200).optional(), save: z.boolean().default(false) }).parse(req.body);
     const rows = await many(
       `SELECT t.id, t.key, c.body, c.created_at FROM tickets t JOIN ticket_comments c ON c.ticket_id=t.id
         WHERE t.org_id=$1 AND t.id = ANY($2) AND NOT c.author_is_customer AND NOT c.internal ORDER BY t.id, c.created_at`, [req.auth.orgId, ticketIds]);
-    if (!rows.length) throw badRequest('Aucune reponse d\'agent exploitable dans ces tickets');
+    if (!rows.length) throw badRequest('No usable agent reply in these tickets');
     const per = new Map();
     for (const r of rows) per.set(r.id, [...(per.get(r.id) ?? []), r]);
     const items = [];
@@ -320,7 +320,7 @@ export default async function intelligenceRoutes(app) {
     const result = { basedOn: per.size, steps: steps.map((s, i) => ({ n: i + 1, text: s.text, support: s.support, confidence: round(s.support / per.size, 2) })) };
     if (save && steps.length) {
       const name = title ?? `Runbook : ${rows[0].key}`;
-      const md = `## Procedure\n${steps.map((s, i) => `${i + 1}. ${s.text}`).join('\n')}\n\n_Genere automatiquement a partir de ${per.size} resolution(s) reelle(s)._`;
+      const md = `## Procedure\n${steps.map((s, i) => `${i + 1}. ${s.text}`).join('\n')}\n\n_Generated automatically from ${per.size} real resolution(s)._`;
       const a = await one(`INSERT INTO kb_articles(org_id, title, body, source) VALUES ($1,$2,$3,'generated') RETURNING id`, [req.auth.orgId, name, md]);
       result.savedArticleId = a.id;
     }
@@ -328,7 +328,7 @@ export default async function intelligenceRoutes(app) {
   });
 
   // ======================================================================
-  // 20. Routage par langue + competence
+  // 20. Routing by language + skill
   // ======================================================================
   app.post('/intel/lang/route', agent, async (req) => {
     const { text } = z.object({ text: z.string().min(1).max(5000) }).parse(req.body);
@@ -343,7 +343,7 @@ export default async function intelligenceRoutes(app) {
   });
 
   // ======================================================================
-  // 16. Simulateur contrefactuel de routage
+  // 16. Counterfactual routing simulator
   // ======================================================================
   app.post('/intel/routing/counterfactual', agent, async (req) => {
     const { ticketId } = z.object({ ticketId: uuid }).parse(req.body);
@@ -372,7 +372,7 @@ export default async function intelligenceRoutes(app) {
     };
   });
 
-  // Empreinte stable d'un texte (utile pour deduplication de fils d'emails cote integrations).
+  // Stable fingerprint of a text (useful to deduplicate e-mail threads on the integrations side).
   app.post('/intel/fingerprint', agent, async (req) => {
     const { text } = z.object({ text: z.string().max(20000) }).parse(req.body);
     const core = tokenize(text.replace(/^(\s*(re|tr|fwd|fw)\s*:\s*)+/i, '').replace(/^>.*$/gm, '')).sort().join(' ');

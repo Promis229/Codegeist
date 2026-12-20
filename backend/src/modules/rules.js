@@ -6,7 +6,7 @@ import { notFound } from '../lib/errors.js';
 import { normalize } from '../lib/text.js';
 
 // ---------------------------------------------------------------------------
-// Policy-as-code : conditions JSON evaluees sans eval ni regex utilisateur (donc pas de ReDoS).
+// Policy-as-code: JSON conditions evaluated without eval or user regexes (hence no ReDoS).
 //   { "all": [ {"field":"priority","op":"eq","value":"critical"}, {"not": {...}} ] }
 // ---------------------------------------------------------------------------
 const FIELDS = ['priority', 'status', 'channel', 'lang', 'component', 'tags', 'title', 'body', 'text',
@@ -72,7 +72,7 @@ export function evaluate(cond, ctx, budget = { n: 0 }) {
 
 const PRIORITY_UP = { low: 'medium', medium: 'high', high: 'critical', critical: 'critical' };
 
-/** Applique les regles actives (ordre de priorite croissante) a un contexte ; renvoie le patch et les journaux. */
+/** Applies the active rules (increasing priority order) to a context; returns the patch and the logs. */
 export function runRules(rules, ctx) {
   const patch = {};
   const fired = [];
@@ -142,7 +142,7 @@ export default async function rulesRoutes(app) {
     return { ok: true };
   });
 
-  // Dry-run : rejoue une regle candidate sur l'historique SANS rien modifier ("et si cette regle avait existe ?").
+  // Dry run: replays a candidate rule on the history WITHOUT changing anything ("what if this rule had existed?").
   app.post('/rules/simulate', { preHandler: app.guard('agent') }, async (req) => {
     const b = z.object({ condition: conditionSchema, actions: z.array(actionSchema).min(1).max(10), days: z.number().int().min(1).max(365).default(30) }).parse(req.body);
     const rows = await many(

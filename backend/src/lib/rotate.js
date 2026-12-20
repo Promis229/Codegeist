@@ -1,7 +1,7 @@
 import { many, one, query } from '../db/pool.js';
 import { currentKeyId, decrypt, encrypt } from './crypto.js';
 
-/** Colonnes chiffrees au repos : [table, colonnes de la cle primaire, colonne, contexte de chiffrement]. A completer avec tout nouveau secret stocke. */
+/** Columns encrypted at rest: [table, primary key columns, column, encryption context]. To be extended with every new stored secret. */
 export const ENCRYPTED_COLUMNS = [
   ['users', ['id'], 'totp_secret_enc', 'totp'],
   ['webhooks', ['id'], 'secret_enc', 'webhook'],
@@ -10,10 +10,10 @@ export const ENCRYPTED_COLUMNS = [
 ];
 
 /**
- * Re-chiffre toutes les valeurs qui ne sont pas deja sous la cle principale courante (ancienne cle ou ancien format v1).
- * Idempotent et reprenable : chaque ligne est relue puis ecrite seule, sans verrou long. `apply=false` : simple comptage.
- * Procedure de rotation : 1) generer une cle, la mettre dans ENCRYPTION_KEY et l'ancienne dans ENCRYPTION_KEYS_PREVIOUS,
- * 2) deployer, 3) lancer ce script avec --apply, 4) quand le rapport indique 0 restant, retirer l'ancienne cle.
+ * Re-encrypts every value that is not already under the current main key (old key or old v1 format).
+ * Idempotent and resumable: each row is re-read then written alone, without a long lock. `apply=false`: count only.
+ * Rotation procedure: 1) generate a key, put it in ENCRYPTION_KEY and the old one in ENCRYPTION_KEYS_PREVIOUS,
+ * 2) deploy, 3) run this script with --apply, 4) when the report shows 0 remaining, remove the old key.
  */
 export async function rotateEncryptedColumns({ apply = false, batch = 500 } = {}) {
   const report = { keyId: currentKeyId(), columns: [] };
@@ -25,16 +25,16 @@ export async function rotateEncryptedColumns({ apply = false, batch = 500 } = {}
     if (apply) {
       const keyCols = pk.join(', ');
       for (let guard = 0; guard < Math.ceil(pending / batch) + 5; guard++) {
-        // Les lignes re-chiffrees sortent du filtre ; celles qui echouent restent en tete et sont sautees par OFFSET.
+        // Re-encrypted rows leave the filter; the ones that fail stay at the head and are skipped by OFFSET.
         const rows = await many(`SELECT ${keyCols}, ${col} AS blob FROM ${table} WHERE ${where} ORDER BY ${keyCols} OFFSET $2 LIMIT $3`, [current, failed, batch]);
         if (!rows.length) break;
         for (const r of rows) {
           try {
             const next = encrypt(decrypt(r.blob, context), context);
-            // Garde optimiste : si la valeur a change entre-temps, on ne l'ecrase pas.
+            // Optimistic guard: if the value changed in the meantime, we do not overwrite it.
             const res = await query(`UPDATE ${table} SET ${col}=$${pk.length + 1} WHERE ${pk.map((k, i) => `${k}=$${i + 1}`).join(' AND ')} AND ${col}=$${pk.length + 2}`, [...pk.map((k) => r[k]), next, r.blob]);
             if (res.rowCount) rotated++;
-          } catch { failed++; } // cle manquante : la valeur reste lisible tant que l'ancienne cle est dans ENCRYPTION_KEYS_PREVIOUS
+          } catch { failed++; } // missing key: the value stays readable as long as the old key is in ENCRYPTION_KEYS_PREVIOUS
         }
       }
     }

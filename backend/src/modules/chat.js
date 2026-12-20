@@ -9,9 +9,9 @@ const uuid = z.string().uuid();
 const KEY_RE = /\b[A-Z]{2,5}-\d{1,7}\b/g;
 const PROTECTED = new Set(['general']);
 
-// ---------------------------------------------------------------- pièces jointes (contrôles de sécurité : lib/upload.js)
+// ---------------------------------------------------------------- attachments (security checks: lib/upload.js)
 const MAX_FILE = 3 * 1024 * 1024, MAX_TOTAL = 3 * 1024 * 1024, MAX_FILES = 4;
-const ORG_QUOTA = Number(process.env.CHAT_QUOTA_MB || 1024) * 1024 * 1024; // stockage total des pièces jointes par organisation
+const ORG_QUOTA = Number(process.env.CHAT_QUOTA_MB || 1024) * 1024 * 1024; // total attachment storage per organization
 
 import { loc, reqLang } from '../lib/lang.js';
 
@@ -26,7 +26,7 @@ const MSG_SELECT = `
     LEFT JOIN chat_messages rp ON rp.id = m.reply_to
     LEFT JOIN users ru ON ru.id = rp.author_id`;
 
-/** Salon par defaut + rattachement de l'utilisateur a tous les salons (l'historique deja ecrit compte comme lu). */
+/** Default channel + attaching the user to every channel (the history already written counts as read). */
 async function ensureMembership(orgId, userId) {
   await query(
     `INSERT INTO chat_channels(org_id, kind, name, created_by) VALUES ($1,'channel','general',$2) ON CONFLICT (org_id, name) WHERE kind='channel' DO NOTHING`,
@@ -42,7 +42,7 @@ async function ensureMembership(orgId, userId) {
 
 async function channelFor(req, id) {
   const c = await one('SELECT * FROM chat_channels WHERE id=$1 AND org_id=$2', [id, req.auth.orgId]);
-  // Un message direct n'existe que pour ses deux participants ; pour les autres il « n'existe pas ».
+  // A direct message only exists for its two participants; for everyone else it "does not exist".
   if (!c || (c.kind === 'dm' && !c.dm_key.split(':').includes(req.auth.userId))) throw notFound('Conversation introuvable');
   return c;
 }
@@ -50,12 +50,12 @@ async function channelFor(req, id) {
 const shape = (m, lang = null) => ({
   id: Number(m.id), authorId: m.author_id, authorName: m.author_name ?? null, authorAvatar: m.author_avatar ?? null, body: loc(m.body_i18n, lang, m.body), createdAt: m.created_at, editedAt: m.edited_at,
   attachments: m.attachments ?? [],
-  // Message cité (« répondre » façon messagerie) ; null si le message d'origine a été supprimé.
+  // Quoted message (messaging-style "reply"); null if the original message was deleted.
   replyTo: m.reply_to && m.reply_author !== undefined && m.reply_body !== null
     ? { id: Number(m.reply_to), authorName: m.reply_author ?? null, body: excerpt(loc(m.reply_i18n, lang, m.reply_body), 140), files: !!m.reply_files } : null,
 });
 
-/** Reference les demandes citees dans les messages (ex. ACM-12) pour que l'interface les rende cliquables. */
+/** References the requests cited in messages (e.g. ACM-12) so that the interface can make them clickable. */
 async function citedTickets(orgId, messages) {
   const keys = [...new Set(messages.flatMap((m) => m.body.match(KEY_RE) ?? []))].slice(0, 100);
   if (!keys.length) return {};
@@ -98,7 +98,7 @@ export default async function chatRoutes(app) {
     return { channels, unread: channels.reduce((s, c) => s + c.unread, 0) };
   });
 
-  // Compteur leger pour le badge de la navigation (interroge souvent).
+  // Light counter for the navigation badge (polled often).
   app.get('/chat/unread', read, async (req) => {
     const r = await one(
       `SELECT count(*)::int AS n FROM chat_messages m
@@ -112,7 +112,7 @@ export default async function chatRoutes(app) {
 
   app.post('/chat/channels', { preHandler: app.guard('admin') }, async (req, reply) => {
     const b = z.object({
-      name: z.string().trim().toLowerCase().regex(/^[a-z0-9][a-z0-9-]{1,38}$/, 'Nom invalide : lettres, chiffres et tirets'),
+      name: z.string().trim().toLowerCase().regex(/^[a-z0-9][a-z0-9-]{1,38}$/, 'Invalid name: letters, digits and hyphens'),
       topic: z.string().trim().max(200).optional(),
     }).parse(req.body);
     const taken = await one(`SELECT 1 FROM chat_channels WHERE org_id=$1 AND kind='channel' AND name=$2`, [req.auth.orgId, b.name]);
@@ -135,7 +135,7 @@ export default async function chatRoutes(app) {
 
   app.post('/chat/dm', write, async (req, reply) => {
     const { userId: peer } = z.object({ userId: uuid }).parse(req.body);
-    if (peer === req.auth.userId) throw forbidden('Impossible de s\'ecrire a soi-meme');
+    if (peer === req.auth.userId) throw forbidden('You cannot message yourself');
     const member = await one('SELECT u.display_name FROM memberships m JOIN users u ON u.id=m.user_id WHERE m.org_id=$1 AND m.user_id=$2 AND u.disabled=false', [req.auth.orgId, peer]);
     if (!member) throw notFound('Membre introuvable');
     const key = [req.auth.userId, peer].sort().join(':');
@@ -169,7 +169,7 @@ export default async function chatRoutes(app) {
     };
   });
 
-  // Les pièces jointes voyagent en base64 dans le JSON (aucun module de téléversement à déployer) : limite relevée sur cette seule route.
+  // Attachments travel as base64 in the JSON (no upload module to deploy): limit raised on this route only.
   app.post('/chat/channels/:id/messages', { ...limited, bodyLimit: 6 * 1024 * 1024 }, async (req, reply) => {
     const { id } = z.object({ id: uuid }).parse(req.params);
     const b = z.object({
@@ -179,7 +179,7 @@ export default async function chatRoutes(app) {
     }).parse(req.body);
     if (!b.body && !b.attachments.length) throw badRequest('Message vide');
     await channelFor(req, id);
-    if (b.replyTo && !(await one('SELECT 1 AS ok FROM chat_messages WHERE id=$1 AND channel_id=$2', [b.replyTo, id]))) throw badRequest('Le message cité n\'existe plus');
+    if (b.replyTo && !(await one('SELECT 1 AS ok FROM chat_messages WHERE id=$1 AND channel_id=$2', [b.replyTo, id]))) throw badRequest('The quoted message no longer exists');
 
     let total = 0;
     const files = [];
@@ -187,15 +187,15 @@ export default async function chatRoutes(app) {
       const data = Buffer.from(a.data, 'base64');
       if (data.length > MAX_FILE) throw badRequest('Fichier trop volumineux (3 Mo maximum)');
       total += data.length;
-      const { mime, name } = inspectFile(data, a.name); // type réel, formats actifs refusés, nom assaini
+      const { mime, name } = inspectFile(data, a.name); // real type, active formats refused, sanitised name
       files.push({ name, mime, data });
     }
-    if (total > MAX_TOTAL) throw badRequest('Pièces jointes trop volumineuses (3 Mo au total)');
+    if (total > MAX_TOTAL) throw badRequest('Attachments too large (3 MB in total)');
     if (files.length) {
       const used = await one(
         `SELECT coalesce(sum(a.size), 0)::bigint AS n FROM chat_attachments a JOIN chat_messages m ON m.id=a.message_id JOIN chat_channels c ON c.id=m.channel_id WHERE c.org_id=$1`, [req.auth.orgId]);
-      if (Number(used.n) + total > ORG_QUOTA) throw badRequest('Espace de stockage de la messagerie plein pour cette organisation');
-      for (const f of files) await scanFile(f.data); // antivirus ClamAV si configuré (CLAMD_HOST)
+      if (Number(used.n) + total > ORG_QUOTA) throw badRequest('Messaging storage is full for this organization');
+      for (const f of files) await scanFile(f.data); // ClamAV antivirus if configured (CLAMD_HOST)
     }
 
     const mid = await tx(async (db) => {
@@ -213,8 +213,8 @@ export default async function chatRoutes(app) {
     return { ...shape(m, reqLang(req)), tickets: await citedTickets(req.auth.orgId, [m]) };
   });
 
-  // Téléchargement : authentifié et limité aux membres de la conversation. Les images s'affichent, le reste se télécharge ;
-  // « sandbox » + nosniff empêchent toute exécution dans le navigateur.
+  // Download: authenticated and limited to the members of the conversation. Images are displayed, the rest is downloaded;
+  // "sandbox" + nosniff prevent any execution in the browser.
   app.get('/chat/attachments/:id', read, async (req, reply) => {
     const { id } = z.object({ id: uuid }).parse(req.params);
     const a = await one('SELECT a.name, a.mime, a.size, a.data, m.channel_id FROM chat_attachments a JOIN chat_messages m ON m.id=a.message_id WHERE a.id=$1', [id]);
@@ -265,7 +265,7 @@ export default async function chatRoutes(app) {
     const { id } = z.object({ id: z.coerce.number().int().min(1) }).parse(req.params);
     const m = await ownMessage(req, id);
     const isAdmin = ['admin', 'owner'].includes(req.auth.role);
-    if (m.author_id !== req.auth.userId && !isAdmin) throw forbidden('Seul l\'auteur ou un administrateur peut supprimer ce message');
+    if (m.author_id !== req.auth.userId && !isAdmin) throw forbidden('Only the author or an administrator can delete this message');
     await query('DELETE FROM chat_messages WHERE id=$1', [id]);
     return { ok: true };
   });

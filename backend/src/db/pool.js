@@ -2,17 +2,17 @@ import pg from 'pg';
 import { env } from '../config/env.js';
 import { currentTenant, tenantSetupSql } from './tenant.js';
 
-// Les timestamptz restent des objets Date ; les bigint (count) sont renvoyes en nombre.
+// timestamptz values stay Date objects; bigint values (count) are returned as numbers.
 pg.types.setTypeParser(20, (v) => Number(v));
-// numeric (EXTRACT, avg, division) revient en TEXTE par defaut : "12.3" + "4.2" donnerait "12.34.2" dans les statistiques.
+// numeric (EXTRACT, avg, division) comes back as TEXT by default: "12.3" + "4.2" would give "12.34.2" in the statistics.
 pg.types.setTypeParser(1700, (v) => (v === null ? null : Number(v)));
 
 export const pool = new pg.Pool({ connectionString: env.databaseUrl, max: Number(process.env.PG_POOL_MAX ?? 12), idleTimeoutMillis: 10000 });
 pool.on('error', (e) => console.error('pg pool error', e.message));
 
 /**
- * Execute une requete. Avec RLS_ENFORCE et une organisation connue (requete HTTP authentifiee), la requete tourne dans une
- * mini-transaction sous le role `kairos_app` : la base filtre les lignes par organisation, quoi que dise le SQL.
+ * Runs a query. With RLS_ENFORCE and a known organization (authenticated HTTP request), the query runs in a
+ * mini-transaction under the `kairos_app` role: the database filters the rows by organization, whatever the SQL says.
  */
 async function run(text, params) {
   const org = env.rlsEnforce ? currentTenant() : null;

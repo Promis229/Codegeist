@@ -2,8 +2,8 @@ import { tx, many, one } from '../db/pool.js';
 import { chainHash } from './crypto.js';
 
 /**
- * Ajoute une entree au journal d'audit. Chaque entree contient le hash de la precedente (par organisation) :
- * modifier ou supprimer une ligne casse la chaine, ce que /audit/verify detecte.
+ * Appends an entry to the audit log. Each entry contains the hash of the previous one (per organization):
+ * changing or deleting a row breaks the chain, which /audit/verify detects.
  */
 export async function audit(orgId, actor, action, entity = null, entityId = null, data = {}) {
   return tx(async (db) => {
@@ -24,7 +24,7 @@ export async function audit(orgId, actor, action, entity = null, entityId = null
   });
 }
 
-/** Point d'ancrage : { count, head }. A stocker HORS de notre base (Forge storage chez Atlassian) pour prouver l'historique. */
+/** Anchor point: { count, head }. To be stored OUTSIDE our database (Forge storage at Atlassian) to prove the history. */
 export async function auditAnchor(orgId) {
   const row = await one(
     `SELECT count(*)::int AS count, (SELECT hash FROM audit_log WHERE org_id IS NOT DISTINCT FROM $1 ORDER BY id DESC LIMIT 1) AS head
@@ -35,8 +35,8 @@ export async function auditAnchor(orgId) {
 }
 
 /**
- * Verifie qu'un ancrage passe est TOUJOURS un prefixe de l'historique actuel : la ligne n° `count` porte encore le hash `head`.
- * Une reecriture de l'historique (meme avec une chaine recalculee proprement) change ce hash et est detectee ici.
+ * Checks that a past anchor is STILL a prefix of the current history: row number `count` still carries the hash `head`.
+ * A rewrite of the history (even with a properly recomputed chain) changes this hash and is detected here.
  */
 export async function attestAnchor(orgId, { count, head }) {
   if (!count) return { consistent: true, anchored: 0, currentCount: (await auditAnchor(orgId)).count, chainValid: true };
@@ -48,7 +48,7 @@ export async function attestAnchor(orgId, { count, head }) {
   return { consistent: row?.hash === head, anchored: count, currentCount: chain.checked, chainValid: chain.valid };
 }
 
-/** Recalcule toute la chaine d'une organisation. Renvoie { valid, checked, brokenAt }. */
+/** Recomputes the whole chain of an organization. Returns { valid, checked, brokenAt }. */
 export async function verifyAuditChain(orgId) {
   const rows = await many(
     'SELECT id, org_id, actor, action, entity, entity_id, data, prev_hash, hash, created_at FROM audit_log WHERE org_id IS NOT DISTINCT FROM $1 ORDER BY id',

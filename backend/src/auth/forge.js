@@ -4,17 +4,17 @@ import { one } from '../db/pool.js';
 import { slugify } from './service.js';
 import { unauthorized } from '../lib/errors.js';
 
-// Cles publiques de signature des Forge Invocation Tokens (FIT). Voir la doc "Forge remote - essentials".
+// Public signing keys of the Forge Invocation Tokens (FIT). See the "Forge remote - essentials" docs.
 const JWKS_URL = process.env.FORGE_JWKS_URL ?? 'https://forge.cdn.prod.atlassian-dev.net/.well-known/jwks.json';
 let jwks;
 let override = null;
 
-/** Permet aux tests d'injecter un verificateur sans appeler le reseau. */
+/** Lets the tests inject a verifier without calling the network. */
 export const setForgeVerifier = (fn) => { override = fn; };
 
 /**
- * Audiences acceptees pour notre application. Le jeton porte l'ARI complet (ari:cloud:ecosystem::app/<uuid>) ;
- * on accepte aussi l'UUID nu, au cas ou la variable FORGE_APP_ID ne contient que l'identifiant.
+ * Audiences accepted for our application. The token carries the full ARI (ari:cloud:ecosystem::app/<uuid>);
+ * the bare UUID is accepted too, in case the FORGE_APP_ID variable only holds the identifier.
  */
 export function forgeAudiences(appId) {
   const id = String(appId ?? '').trim();
@@ -32,20 +32,20 @@ export async function verifyForgeToken(token) {
   jwks ??= createRemoteJWKSet(new URL(JWKS_URL), { cooldownDuration: 30_000 });
   try {
     const opts = { issuer: 'forge/invocation-token', algorithms: ['RS256'] };
-    if (env.forgeAppId) opts.audience = forgeAudiences(env.forgeAppId); // l'audience DOIT etre notre application
+    if (env.forgeAppId) opts.audience = forgeAudiences(env.forgeAppId); // the audience MUST be our application
     else if (env.isProd) throw new Error('FORGE_APP_ID requis en production');
     const { payload } = await jwtVerify(token, jwks, opts);
     return payload;
   } catch (e) {
-    // Motif du rejet dans les journaux (jamais le jeton lui-meme) : aide a diagnostiquer une mauvaise configuration.
+    // Rejection reason in the logs (never the token itself): helps diagnose a misconfiguration.
     console.warn('[forge] jeton refuse :', e?.code ?? e?.name, e?.claim ?? '', e?.message);
     throw unauthorized('Forge Invocation Token invalide');
   }
 }
 
-/** Retrouve (ou provisionne) l'organisation liee a un site Atlassian (cloudId). */
+/** Finds (or provisions) the organization linked to an Atlassian site (cloudId). */
 export async function orgForCloud(cloudId) {
-  if (!cloudId) throw unauthorized('cloudId absent du jeton Forge');
+  if (!cloudId) throw unauthorized('cloudId missing from the Forge token');
   const found = await one('SELECT id FROM orgs WHERE forge_cloud_id=$1', [cloudId]);
   if (found) return found.id;
   const created = await one(

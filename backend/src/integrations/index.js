@@ -5,14 +5,14 @@ import * as statuspage from './statuspage.js';
 import * as trello from './trello.js';
 
 /**
- * Registre des connecteurs. Ajouter un outil = un fichier qui exporte { kind, configSchema, events, verify, ... }
- * puis une ligne ici (et la valeur dans la contrainte CHECK de la table integrations). Le coeur ne change pas.
+ * Connector registry. Adding a tool = one file that exports { kind, configSchema, events, verify, ... }
+ * then one line here (and the value in the CHECK constraint of the integrations table). The core does not change.
  */
 export const CONNECTORS = { [statuspage.kind]: statuspage, [trello.kind]: trello };
 
 export const loadConfig = (row) => JSON.parse(decrypt(row.config_enc, 'integration'));
 
-/** Distribue un evenement aux connecteurs actifs de l'organisation. Un connecteur en panne ne bloque jamais le reste. */
+/** Dispatches an event to the organization's active connectors. A failing connector never blocks the rest. */
 export async function dispatch(orgId, event, payload) {
   const rows = await many(
     `SELECT * FROM integrations WHERE org_id=$1 AND enabled AND ($2 = ANY(events) OR '*' = ANY(events))`,
