@@ -127,16 +127,18 @@ English and Spanish and shown in the language of the interface.
 
 ## Connecting the Forge app
 
-1. In Kairos: **Settings → API keys**, create a key with the "Read and write" scope (it is shown only once).
-2. In `forge-app/`:
+The Forge app authenticates to the backend with the **Forge Invocation Token** signed by Atlassian (no shared secret, no
+API key): the backend reads the site (`cloudId`) from the token and stores everything in the organization of that site.
+Each installation is therefore isolated, for the panel, the console, the Rovo actions, the Jira triggers and the Confluence
+sync alike. Set `FORGE_APP_ID` on the backend so that tokens issued for another app are refused.
+
+In `forge-app/`:
 
 ```bash
 npm install
 npx forge login
 npx forge register                                    # writes the app id into manifest.yml
 node scripts/configure.mjs https://your-api-host      # sets the backend URL and the allowed egress address
-npx forge variables set KAIROS_URL https://your-api-host
-npx forge variables set --encrypt KAIROS_API_KEY kai_xxxxxxxx
 npx forge lint && npx forge deploy && npx forge install
 ```
 

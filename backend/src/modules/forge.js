@@ -5,7 +5,7 @@ import { currentKeyId } from '../lib/crypto.js';
 import { loomVideos } from '../lib/loom.js';
 import { frustration, jaccard, minhash, minhashSimilarity, sentiment, trigrams } from '../lib/text.js';
 import { searchKb } from './core.js';
-import { createTicket, addComment } from './tickets.js';
+import { createTicket, addComment, updateTicket } from './tickets.js';
 import { loadRules, runRules } from './rules.js';
 
 /**
@@ -47,6 +47,16 @@ export default async function forgeRoutes(app) {
     const t = await createTicket(req.auth.orgId, { title: b.summary, body: b.description, priority: b.priority, component: b.component, tags: b.labels, customerEmail: b.reporterEmail, customerName: b.reporterName, channel: 'jira', jiraIssueKey: b.issueKey }, null);
     reply.code(201);
     return t;
+  });
+
+  // Statut Jira -> statut Kairos (categorie de statut : new = open, indeterminate = pending, done = resolved).
+  app.post('/forge/status', g, async (req, reply) => {
+    const b = z.object({ issueKey: z.string().max(30), status: z.enum(['open', 'pending', 'resolved']) }).parse(req.body);
+    const t = await one('SELECT id, status FROM tickets WHERE org_id=$1 AND jira_issue_key=$2', [req.auth.orgId, b.issueKey]);
+    if (!t) { reply.code(404); return { error: 'not_found', message: 'Issue non synchronisee' }; }
+    if (t.status === b.status || (b.status === 'resolved' && t.status === 'closed')) return { id: t.id, status: t.status, unchanged: true };
+    const u = await updateTicket(req.auth.orgId, t.id, { status: b.status }, null);
+    return { id: u.id, status: u.status };
   });
 
   app.post('/forge/comments', g, async (req, reply) => {

@@ -1,21 +1,19 @@
-import api, { fetch, route } from '@forge/api';
+import api, { invokeRemote, route } from '@forge/api';
 import { kvs } from '@forge/kvs';
 import { graph } from '@forge/teamwork-graph';
 
 /**
  * Fonctions Forge : actions de l'agent Rovo, declencheurs d'evenements et synchronisation Confluence.
- * Elles parlent au backend Kairos avec une cle d'API a portee limitee (variable Forge chiffree) :
- *   forge variables set --encrypt KAIROS_API_KEY <cle kai_...>
- *   forge variables set KAIROS_URL https://votre-backend
+ * Elles parlent au backend Kairos avec le Forge Invocation Token (FIT) signe par Atlassian, comme le panneau et la console :
+ * le backend en tire le site (cloudId) et range les donnees dans l'organisation de CE site. Aucune cle partagee : chaque
+ * installation est isolee, et une action Rovo ne peut jamais lire les donnees d'un autre site.
  */
 
 async function kairos(path, { method = 'GET', body } = {}) {
-  const base = process.env.KAIROS_URL;
-  const key = process.env.KAIROS_API_KEY;
-  if (!base || !key) throw new Error('KAIROS_URL et KAIROS_API_KEY doivent etre configurees (forge variables set).');
-  const res = await fetch(`${base.replace(/\/$/, '')}/api/v1${path}`, {
+  const res = await invokeRemote('kairos-backend', {
+    path: `/api/v1${path}`,
     method,
-    headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json' },
     body: body ? JSON.stringify(body) : undefined,
   });
   const text = await res.text();
@@ -109,6 +107,24 @@ export async function onIssueCreated(event) {
       labels: (f.labels ?? []).slice(0, 20),
     },
   });
+}
+
+const STATUS_BY_CATEGORY = { new: 'open', indeterminate: 'pending', done: 'resolved' };
+
+/** Le statut Jira suit dans Kairos : une demande passee en "Termine" devient une resolution exploitable pour les reponses sourcees. */
+export async function onIssueUpdated(event) {
+  const key = event.issue?.key;
+  if (!key) return;
+  const res = await api.asApp().requestJira(route`/rest/api/3/issue/${key}?fields=status`);
+  if (!res.ok) throw new Error(`Jira ${res.status}`);
+  const category = (await res.json()).fields?.status?.statusCategory?.key;
+  const status = STATUS_BY_CATEGORY[category];
+  if (!status) return;
+  try {
+    await kairos('/forge/status', { method: 'POST', body: { issueKey: key, status } });
+  } catch (e) {
+    if (!/Kairos 404/.test(String(e?.message))) throw e; // demande pas encore synchronisee : l'evenement de creation s'en charge
+  }
 }
 
 export async function onIssueCommented(event) {

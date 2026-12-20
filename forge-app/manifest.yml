@@ -151,10 +151,19 @@ modules:
       function: on-issue-created
       events:
         - avi:jira:created:issue
+    - key: issue-updated-trigger
+      function: on-issue-updated
+      events:
+        - avi:jira:updated:issue
     - key: issue-commented-trigger
       function: on-issue-commented
       events:
         - avi:jira:commented:issue
+    # La base de connaissances est synchronisee des l'installation (puis toutes les heures, voir scheduledTrigger).
+    - key: knowledge-sync-trigger
+      function: sync-knowledge
+      events:
+        - avi:forge:installed:app
 
   scheduledTrigger:
     - key: knowledge-sync
@@ -255,6 +264,8 @@ modules:
       handler: index.findSimilar
     - key: on-issue-created
       handler: index.onIssueCreated
+    - key: on-issue-updated
+      handler: index.onIssueUpdated
     - key: on-issue-commented
       handler: index.onIssueCommented
     - key: sync-knowledge
