@@ -27,7 +27,8 @@ export default async function forgeRoutes(app) {
       loadRules(req.auth.orgId),
     ]);
     const dups = cands.map((c) => ({ key: c.key, title: c.title, status: c.status, score: Number((0.6 * minhashSimilarity(mh, c.minhash) + 0.4 * jaccard(tri, trigrams(c.title))).toFixed(3)) }))
-      .filter((d) => d.score >= 0.4).sort((a, c) => c.score - a.score).slice(0, 3);
+      // A request already resolved is worth showing earlier than an open one: it carries the answer.
+      .filter((d) => d.score >= (d.status === 'resolved' || d.status === 'closed' ? 0.28 : 0.4)).sort((a, c) => c.score - a.score).slice(0, 3);
     const { patch, fired } = runRules(rules, { title: b.summary, body: b.description, priority: b.priority ?? 'medium', status: 'open', component: b.component ?? null, tags: [], sentiment: sentiment(text), frustration: frustration(text), at: new Date() });
     return {
       sentiment: sentiment(text), frustration: frustration(text), suggestedPriority: patch.priority ?? b.priority ?? 'medium', suggestedTags: patch.tags ?? [], suggestedRoute: patch.assign ?? 'least_loaded',
