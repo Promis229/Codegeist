@@ -3,10 +3,10 @@ import { kvs } from '@forge/kvs';
 import { graph } from '@forge/teamwork-graph';
 
 /**
- * Fonctions Forge : actions de l'agent Rovo, declencheurs d'evenements et synchronisation Confluence.
- * Elles parlent au backend Kairos avec le Forge Invocation Token (FIT) signe par Atlassian, comme le panneau et la console :
- * le backend en tire le site (cloudId) et range les donnees dans l'organisation de CE site. Aucune cle partagee : chaque
- * installation est isolee, et une action Rovo ne peut jamais lire les donnees d'un autre site.
+ * Forge functions: Rovo agent actions, event triggers and Confluence synchronisation.
+ * They call the Kairos backend with the Forge Invocation Token (FIT) signed by Atlassian, like the panel and the console:
+ * the backend reads the site (cloudId) from it and stores the data in the organization of THAT site. No shared key: each
+ * installation is isolated, and a Rovo action can never read another site's data.
  */
 
 async function kairos(path, { method = 'GET', body } = {}) {
@@ -24,31 +24,31 @@ async function kairos(path, { method = 'GET', body } = {}) {
 }
 
 // ---------------------------------------------------------------- Actions Rovo
-// Les entrees sont extraites par un LLM : elles peuvent etre fausses. On les valide avant usage.
+// The inputs are extracted by an LLM: they can be wrong. They are validated before use.
 const str = (v, max = 4000) => (typeof v === 'string' ? v.slice(0, max) : '');
 const int = (v, def, lo, hi) => { const n = Number.parseInt(v, 10); return Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : def; };
 
 export async function triageRequest(payload) {
   const summary = str(payload.summary, 300);
-  if (summary.length < 3) return { error: 'Resume manquant.' };
+  if (summary.length < 3) return { error: 'Missing summary.' };
   return kairos('/forge/triage', { method: 'POST', body: { summary, description: str(payload.description, 20000) } });
 }
 
 export async function answer(payload) {
   const question = str(payload.question, 2000);
-  if (question.length < 5) return { error: 'Question trop courte.' };
+  if (question.length < 5) return { error: 'Question too short.' };
   const r = await kairos('/intel/answer', { method: 'POST', body: { question } });
-  // On renvoie tel quel : l'abstention (abstained) doit rester visible pour l'agent.
+  // Returned as is: the abstention (abstained) must stay visible to the agent.
   return r;
 }
 
 /**
- * Recherche multilingue sans modele d'embedding a heberger : le LLM de l'agent Rovo (heberge par Atlassian) traduit la
- * question ; le backend cherche avec chaque version et fusionne les classements.
+ * Multilingual search with no embedding model to host: the Rovo agent's LLM (hosted by Atlassian) translates the
+ * question; the backend searches with each version and merges the rankings.
  */
 export async function findSimilar(payload) {
   const query = str(payload.query, 1000);
-  if (query.length < 3) return { error: 'Question trop courte.' };
+  if (query.length < 3) return { error: 'Question too short.' };
   const variants = str(payload.translations, 3000).split('|').map((s) => s.trim()).filter((s) => s.length >= 3 && s !== query).slice(0, 4);
   return kairos('/intel/semantic/search', { method: 'POST', body: { query, variants, scope: 'all', limit: 8 } });
 }
@@ -68,7 +68,7 @@ export async function handoff(payload) {
 
 export async function guardReply(payload) {
   const draft = str(payload.draft, 10000);
-  if (!draft) return { error: 'Brouillon manquant.' };
+  if (!draft) return { error: 'Missing draft.' };
   return kairos('/intel/reply/guard', { method: 'POST', body: { body: draft } });
 }
 
@@ -89,9 +89,22 @@ async function loadIssue(key) {
   return res.json();
 }
 
+/** Synchronises Confluence at most once every `minutes`: a new request thus finds an up-to-date knowledge base. */
+async function syncKnowledgeSoon(minutes = 10) {
+  try {
+    const last = await kvs.get('kb-synced-at');
+    if (last && Date.now() - last < minutes * 60_000) return;
+    await kvs.set('kb-synced-at', Date.now());
+    await syncKnowledge();
+  } catch (e) {
+    console.error('[kairos] knowledge sync (on demand):', e?.message);
+  }
+}
+
 export async function onIssueCreated(event) {
   const key = event.issue?.key;
   if (!key) return;
+  await syncKnowledgeSoon();
   const issue = await loadIssue(key);
   const f = issue.fields;
   await kairos('/forge/issues', {
@@ -111,7 +124,7 @@ export async function onIssueCreated(event) {
 
 const STATUS_BY_CATEGORY = { new: 'open', indeterminate: 'pending', done: 'resolved' };
 
-/** Le statut Jira suit dans Kairos : une demande passee en "Termine" devient une resolution exploitable pour les reponses sourcees. */
+/** The Jira status follows in Kairos: a request moved to "Done" becomes a resolution usable by the sourced answers. */
 export async function onIssueUpdated(event) {
   const key = event.issue?.key;
   if (!key) return;
@@ -123,7 +136,7 @@ export async function onIssueUpdated(event) {
   try {
     await kairos('/forge/status', { method: 'POST', body: { issueKey: key, status } });
   } catch (e) {
-    if (!/Kairos 404/.test(String(e?.message))) throw e; // demande pas encore synchronisee : l'evenement de creation s'en charge
+    if (!/Kairos 404/.test(String(e?.message))) throw e; // request not synchronised yet: the creation event takes care of it
   }
 }
 
@@ -143,11 +156,11 @@ export async function onIssueCommented(event) {
   });
 }
 
-// ---------------------------------------------------------------- Ancrage externe du journal d'audit
+// ---------------------------------------------------------------- External anchoring of the audit log
 /**
- * Toutes les heures : (1) verifie que l'ancrage precedent est toujours un prefixe de l'historique du backend, (2) range
- * l'ancrage courant dans Forge storage (chez Atlassian, hors de notre base). Une reecriture de l'historique, meme avec une
- * chaine de hachage recalculee proprement, est detectee ici. En cas d'ecart, l'ancrage de reference est CONSERVE (preuve).
+ * Every hour: (1) checks that the previous anchor is still a prefix of the backend history, (2) stores
+ * the current anchor in Forge storage (at Atlassian, outside our database). A rewrite of the history, even with a
+ * properly recomputed hash chain, is detected here. On a mismatch, the reference anchor is KEPT (evidence).
  */
 export async function anchorAudit() {
   const previous = await kvs.get('audit-anchor');
@@ -155,7 +168,7 @@ export async function anchorAudit() {
     const r = await kairos('/forge/audit/attest', { method: 'POST', body: { count: previous.count, head: previous.head } });
     if (!r.consistent || !r.chainValid) {
       await kvs.set('audit-alert', { at: new Date().toISOString(), anchored: previous, result: r });
-      console.error('[kairos] ALERTE INTEGRITE : le journal d\'audit ne correspond plus a l\'ancrage externe', JSON.stringify(r));
+      console.error('[kairos] INTEGRITY ALERT: the audit log no longer matches the external anchor', JSON.stringify(r));
       return;
     }
   }
@@ -165,13 +178,13 @@ export async function anchorAudit() {
 
 // ---------------------------------------------------------------- Teamwork Graph
 /**
- * Connecteur Teamwork Graph : les syntheses Kairos (demandes critiques, sante du support par composant) deviennent des objets
- * du graphe d'equipe Atlassian, donc retrouvables par Rovo Search et Chat. Aucune donnee client nominative : cles de demande,
- * titres deja masques par le bouclier PII, compteurs. Droits : tout le workspace Atlassian (donnees internes).
+ * Teamwork Graph connector: Kairos summaries (critical requests, support health per component) become objects
+ * of the Atlassian team graph, hence findable by Rovo Search and Chat. No named customer data: request keys,
+ * titles already masked by the PII shield, counters. Permissions: the whole Atlassian workspace (internal data).
  */
 const WEB_URL = 'https://kairos-web-pi-lilac.vercel.app';
 
-/** Appele par Atlassian quand un administrateur cree, modifie ou supprime la connexion. On retient les identifiants de connexion. */
+/** Called by Atlassian when an administrator creates, changes or deletes the connection. We keep the connection ids. */
 export async function onConnectionChange(request) {
   try {
     const req = request?.body ?? request ?? {};
@@ -190,7 +203,7 @@ export async function onConnectionChange(request) {
 export const toGraphDocument = (d, now = new Date()) => ({
   schemaVersion: '2.0',
   id: String(d.id).slice(0, 100),
-  updateSequenceNumber: now.getTime(), // plus grand = plus recent : l'objet existant est remplace (upsert)
+  updateSequenceNumber: now.getTime(), // larger = more recent: the existing object is replaced (upsert)
   displayName: String(d.title).slice(0, 200),
   url: WEB_URL,
   createdAt: new Date(d.updatedAt).toISOString(),
@@ -202,7 +215,7 @@ export const toGraphDocument = (d, now = new Date()) => ({
   },
 });
 
-/** Toutes les heures : pousse les syntheses vers chaque connexion Teamwork Graph active. */
+/** Every hour: pushes the summaries to every active Teamwork Graph connection. */
 export async function syncGraph() {
   const connections = (await kvs.get('graph-connections')) ?? [];
   if (!connections.length) return;
@@ -214,7 +227,7 @@ export async function syncGraph() {
   }
 }
 
-// ---------------------------------------------------------------- Confluence -> base de connaissances
+// ---------------------------------------------------------------- Confluence -> knowledge base
 const htmlToText = (h) => String(h ?? '').replace(/<(script|style)[\s\S]*?<\/\1>/gi, ' ').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
 
 export async function syncKnowledge() {

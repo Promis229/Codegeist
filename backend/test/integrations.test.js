@@ -8,7 +8,7 @@ const { migrate } = await import('../src/db/migrate.js');
 const { pool } = await import('../src/db/pool.js');
 const { outbox } = await import('../src/lib/mailer.js');
 
-// Faux Statuspage et faux Trello : enregistrent chaque requete recue.
+// Fake Statuspage and fake Trello: record every request received.
 const seen = [];
 const stub = http.createServer((req, res) => {
   let body = '';
@@ -51,13 +51,13 @@ after(async () => { await app.close(); stub.close(); await pool.end(); });
 
 describe('Connecteur Statuspage', () => {
   let id;
-  it('refuse une configuration que le service rejette, et ne stocke rien', async () => {
+  it('refuses a configuration that the service rejects, and stores nothing', async () => {
     const r = await call('POST', '/integrations', { body: { kind: 'statuspage', name: 'Status', config: { pageId: 'abc123', apiKey: 'BADKEY-1234567890' } } });
     assert.equal(r.status, 400);
     assert.match(r.body.message, /Connexion refusee/);
     assert.equal((await pool.query('SELECT count(*)::int AS n FROM integrations WHERE org_id=$1', [orgId])).rows[0].n, 0);
   });
-  it('valide la configuration puis la chiffre : la cle n\'est ni renvoyee ni en clair en base', async () => {
+  it('validates the configuration then encrypts it: the key is neither returned nor in plain text in the database', async () => {
     const r = await call('POST', '/integrations', { body: { kind: 'statuspage', name: 'Status', config: { pageId: 'abc123', apiKey: 'sp-key-1234567890' } } });
     assert.equal(r.status, 201, JSON.stringify(r.body));
     id = r.body.id;
@@ -68,14 +68,14 @@ describe('Connecteur Statuspage', () => {
     assert.ok(!raw.includes('sp-key'));
     assert.ok(!JSON.stringify((await call('GET', '/integrations')).body).includes('sp-key-1234567890'));
   });
-  it('n\'envoie JAMAIS un incident public sans confirmation explicite', async () => {
+  it('NEVER sends a public incident without explicit confirmation', async () => {
     const before = seen.length;
     const r = await call('POST', `/integrations/${id}/publish-incident`, { body: { name: 'Panne API', body: 'Nous enquetons' } });
     assert.equal(r.status, 400);
     assert.equal((await call('POST', `/integrations/${id}/publish-incident`, { body: { name: 'Panne API', confirm: false } })).status, 400);
     assert.equal(seen.length, before, 'aucune requete sortante');
   });
-  it('publie avec confirmation : en-tete OAuth, pas de notification, action journalisee', async () => {
+  it('publishes with confirmation: OAuth header, no notification, action logged', async () => {
     const r = await call('POST', `/integrations/${id}/publish-incident`, { body: { name: 'Panne API', body: 'Nous enquetons', impact: 'major', confirm: true } });
     assert.equal(r.status, 201, JSON.stringify(r.body));
     assert.equal(r.body.id, 'inc123');
@@ -87,14 +87,14 @@ describe('Connecteur Statuspage', () => {
     const log = await call('GET', '/audit');
     assert.ok(log.body.entries.some((e) => e.action === 'integration.incident_published'));
   });
-  it('/test indique l\'etat de la connexion', async () => {
+  it('/test reports the state of the connection', async () => {
     assert.equal((await call('POST', `/integrations/${id}/test`)).body.ok, true);
   });
 });
 
 describe('Connecteur Trello', () => {
   let id;
-  it('cree une carte pour une demande critique, ignore une demande basse, identifiants en en-tete et jamais dans l\'URL', async () => {
+  it('creates a card for a critical request, ignores a low one, credentials in headers and never in the URL', async () => {
     const r = await call('POST', '/integrations', { body: { kind: 'trello', name: 'Board', config: { apiKey: 'a'.repeat(32), token: 'tok-1234567890abcdef', listId: 'list12345678' } } });
     assert.equal(r.status, 201, JSON.stringify(r.body));
     id = r.body.id;
@@ -105,14 +105,14 @@ describe('Connecteur Trello', () => {
     const crit = await call('POST', '/tickets', { body: { title: `Production arretee ${rid}`, body: 'Tout est en panne', priority: 'critical' } });
     assert.equal(crit.status, 201);
     const card = seen.slice(before).find((s) => s.url === '/1/cards');
-    assert.ok(card, 'une carte est creee');
+    assert.ok(card, 'a card is created');
     assert.ok(card.body.name.startsWith('[CRITICAL]'));
     assert.equal(card.body.idList, 'list12345678');
     assert.ok(card.auth.includes('oauth_consumer_key') && !card.url.includes('tok-1234567890abcdef'));
     const row = (await pool.query('SELECT last_status FROM integrations WHERE id=$1', [id])).rows[0];
     assert.equal(row.last_status, 'ok');
   });
-  it('un connecteur en panne n\'empeche pas la creation de la demande et l\'erreur est visible', async () => {
+  it('a failing connector does not prevent the request from being created and the error is visible', async () => {
     stub.close();
     const t = await call('POST', '/tickets', { body: { title: `Autre panne critique ${rid}`, body: 'Encore', priority: 'critical' } });
     assert.equal(t.status, 201);
@@ -122,12 +122,12 @@ describe('Connecteur Trello', () => {
   });
 });
 
-describe('Isolation et droits des connecteurs', () => {
-  it('un agent (non administrateur) n\'a pas acces aux connecteurs', async () => {
+describe('Connector isolation and permissions', () => {
+  it('an agent (non-administrator) has no access to the connectors', async () => {
     const r = await call('GET', '/integrations', { tok: 'invalide' });
     assert.equal(r.status, 401);
   });
-  it('une autre organisation ne voit ni ne modifie les connecteurs', async () => {
+  it('another organization neither sees nor modifies the connectors', async () => {
     const email = `integ2-${rid}@example.com`;
     await call('POST', '/auth/register', { tok: null, body: { email, password: 'Str0ng-Passphrase!', acceptTerms: true, acceptPrivacy: true, displayName: 'Autre', orgName: `Autre ${rid}` } });
     const code = [...outbox].reverse().find((m) => m.to === email).text.match(/\b(\d{6})\b/)[1];

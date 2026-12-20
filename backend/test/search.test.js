@@ -29,49 +29,49 @@ before(async () => {
 after(async () => { await app.close(); await pool.end(); });
 
 describe('Recherche globale', () => {
-  it('trouve des mots entiers, des mots incomplets et sans tenir compte des majuscules', async () => {
+  it('finds whole words, partial words and ignores case', async () => {
     assert.ok((await search(bruno, 'paiement')).body.tickets.length > 0);
     assert.ok((await search(bruno, 'PAIEMENT')).body.tickets.length > 0);
     assert.ok((await search(bruno, 'paiem')).body.tickets.length > 0, 'mot incomplet');
-    assert.ok((await search(bruno, 'factur')).body.kb.length > 0 || (await search(bruno, 'factur')).body.tickets.length > 0, 'préfixe de « facturation »');
+    assert.ok((await search(bruno, 'factur')).body.kb.length > 0 || (await search(bruno, 'factur')).body.tickets.length > 0, 'prefix of "facturation"');
   });
-  it('trouve les clients par nom, société ou e-mail, et les collègues par nom', async () => {
+  it('finds customers by name, company or e-mail, and colleagues by name', async () => {
     assert.equal((await search(bruno, 'sofia')).body.customers[0].name, 'Sofia Rossi');
     assert.ok((await search(bruno, 'umbrella')).body.customers.length > 0, 'société');
     assert.equal((await search(bruno, 'chen')).body.members[0].name, 'Chen Wei');
     assert.ok((await search(bruno, 'kairos.dev')).body.members.length >= 3, 'e-mail');
   });
-  it('trouve les salons et le contenu des messages', async () => {
+  it('finds channels and message content', async () => {
     assert.ok((await search(bruno, 'incid')).body.channels.some((c) => c.name === 'incidents'));
     const r = await search(bruno, 'déploiement');
     assert.ok(r.body.messages.length > 0);
     assert.ok(r.body.messages[0].channelId && r.body.messages[0].body);
   });
-  it('ne révèle jamais les messages directs des autres', async () => {
+  it('never reveals other people\'s direct messages', async () => {
     const members = (await call('GET', '/members', bruno)).body.members;
     const dm = (await call('POST', '/chat/dm', chen, { userId: members.find((m) => m.email === 'dana@kairos.dev').id })).body;
     await call('POST', `/chat/channels/${dm.id}/messages`, chen, { body: `secret-${rid}-confidentiel` });
-    assert.equal((await search(bruno, `secret-${rid}`)).body.messages.length, 0, 'Bruno ne fait pas partie de cette conversation');
+    assert.equal((await search(bruno, `secret-${rid}`)).body.messages.length, 0, 'Bruno is not part of this conversation');
     assert.equal((await search(chen, `secret-${rid}`)).body.messages.length, 1, 'Chen, si');
   });
-  it('est cloisonnée par organisation', async () => {
+  it('is isolated per organization', async () => {
     const r = (await search(outsider, 'paiement')).body;
     assert.deepEqual([r.tickets.length, r.customers.length, r.kb.length, r.members.length, r.messages.length], [0, 0, 0, 0, 0]);
   });
-  it('traite les caractères spéciaux comme du texte ordinaire', async () => {
+  it('treats special characters as ordinary text', async () => {
     for (const q of ['50%', 'a_b', "l'erreur", '"guillemets"', 'a\\b', '%%']) assert.equal((await search(bruno, q)).status, 200, q);
-    assert.equal((await search(bruno, '%%')).body.tickets.length, 0, '« % » ne doit pas tout renvoyer');
+    assert.equal((await search(bruno, '%%')).body.tickets.length, 0, '"%" must not return everything');
   });
-  it('copilote : une organisation sans contenu le dit clairement (base vide), une organisation remplie répond', async () => {
+  it('copilot: an organization without content says so clearly (empty base), a filled organization answers', async () => {
     const empty = await call('POST', '/intel/answer', outsider, { question: 'comment aider mon client qui n a plus son compte' });
     assert.equal(empty.status, 200);
     assert.equal(empty.body.abstained, true);
-    assert.equal(empty.body.emptyBase, true, 'base vide signalée comme telle');
+    assert.equal(empty.body.emptyBase, true, 'empty base reported as such');
     const full = await call('POST', '/intel/answer', bruno, { question: 'customer cannot log in reset password' });
     assert.ok(!full.body.emptyBase);
     assert.equal(full.body.abstained, false);
   });
-  it('refuse une requête trop courte', async () => {
+  it('refuses a query that is too short', async () => {
     assert.equal((await search(bruno, 'e')).status, 400);
   });
 });

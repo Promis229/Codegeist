@@ -1,4 +1,4 @@
-// Valide manifest.yml avec le validateur officiel du CLI Forge, SANS connexion ni deploiement.
+// Validates manifest.yml with the official Forge CLI validator, WITHOUT signing in or deploying.
 // A lancer depuis forge-app/ : node scripts/validate-manifest.mjs   (utilise en CI)
 import { createRequire } from 'node:module';
 import { existsSync, readFileSync } from 'node:fs';
@@ -9,7 +9,7 @@ const result = await validate(false);
 for (const e of result.errors ?? []) console.error(`ERREUR ${e.reference ?? ''} ${String(e.message).slice(0, 400)}`);
 for (const w of result.warnings ?? []) console.warn(`avertissement ${String(w.message ?? JSON.stringify(w)).slice(0, 400)}`);
 
-// Controle complementaire : chaque ressource et chaque fonction declaree pointe vers un fichier / un export existants.
+// Complementary check: every declared resource and function points to an existing file / export.
 const manifest = readFileSync('manifest.yml', 'utf8');
 let missing = 0;
 for (const m of manifest.matchAll(/^\s+path:\s*(\S+)\s*$/gm)) {

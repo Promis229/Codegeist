@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Button, Heading, Inline, Lozenge, SectionMessage, Spinner, Stack, Text, Textfield } from '@forge/react';
 import { useRemote } from './shared';
 
-// Onglet « Composants » de la console : demandes de support et deploiements relies a un composant (champ « composant » des demandes).
+// "Components" tab of the console: support requests and deployments linked to a component (the "component" field of requests).
 function Insights({ name, t }) {
   const r = useRemote(`/forge/component/insights?name=${encodeURIComponent(name)}`);
   if (r.loading) return <Spinner label={t('loading')} />;
@@ -31,7 +31,7 @@ export function ComponentsTab({ t }) {
     <Stack space="space.150">
       <Text>{t('cAsk')}</Text>
       <Inline space="space.100">
-        {/* Champ non controle : un champ controle rejoue la valeur a chaque frappe a travers le pont Forge et perd des caracteres. */}
+        {/* Uncontrolled field: a controlled field replays the value on every keystroke through the Forge bridge and drops characters. */}
         <Textfield name="component" defaultValue="" onChange={(e) => setTyped(e.target.value)} />
         <Button onClick={() => typed.trim() && setAsked(typed.trim())}>{t('cGo')}</Button>
       </Inline>

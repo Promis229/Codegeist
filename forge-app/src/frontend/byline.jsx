@@ -2,7 +2,7 @@ import React from 'react';
 import ForgeReconciler, { Lozenge, SectionMessage, Spinner, Stack, Text, useProductContext } from '@forge/react';
 import { pct, useRemote, useT } from './shared';
 
-// Indicateur sous le titre d'une page Confluence : combien de demandes de support cette page a-t-elle aidees a resoudre ?
+// Indicator under a Confluence page title: how many support requests has this page helped resolve?
 function Byline() {
   const t = useT();
   const ctx = useProductContext();

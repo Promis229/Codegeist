@@ -28,7 +28,7 @@ before(async () => {
   bruno = await login('bruno@kairos.dev');
   chen = await login('chen@kairos.dev');
   viewer = await login('viewer@kairos.dev');
-  // Un compte d'une AUTRE organisation, pour vérifier le cloisonnement.
+  // An account of ANOTHER organization, to check the isolation.
   const email = `chat-out-${rid}@example.com`;
   await call('POST', '/auth/register', null, { email, password: 'Str0ng-Passphrase!', acceptTerms: true, acceptPrivacy: true, displayName: 'Outsider', orgName: `Out ${rid}` });
   const code = [...outbox].reverse().find((m) => m.to === email).text.match(/\b(\d{6})\b/)[1];
@@ -36,8 +36,8 @@ before(async () => {
 });
 after(async () => { await app.close(); await pool.end(); });
 
-describe('Messagerie : salons et compteurs de non-lus', () => {
-  it('liste les salons de la démo avec leurs compteurs', async () => {
+describe('Messaging: channels and unread counters', () => {
+  it('lists the demo channels with their counters', async () => {
     const r = await call('GET', '/chat/channels', bruno.accessToken);
     assert.equal(r.status, 200);
     general = r.body.channels.find((c) => c.name === 'general');
@@ -51,7 +51,7 @@ describe('Messagerie : salons et compteurs de non-lus', () => {
     assert.equal((await call('GET', '/chat/unread', bruno.accessToken)).body.unread, 1);
   });
 
-  it('lire les messages puis marquer comme lu remet le compteur à zéro', async () => {
+  it('reading the messages then marking as read resets the counter to zero', async () => {
     const m = await call('GET', `/chat/channels/${incidents.id}/messages`, bruno.accessToken);
     assert.equal(m.status, 200);
     assert.equal(m.body.messages.length, 3);
@@ -62,10 +62,10 @@ describe('Messagerie : salons et compteurs de non-lus', () => {
     assert.equal((await call('GET', '/chat/unread', bruno.accessToken)).body.unread, 0);
   });
 
-  it('un message posté apparaît chez les autres (non lu) mais pas chez son auteur', async () => {
+  it('a posted message appears for the others (unread) but not for its author', async () => {
     const posted = await call('POST', `/chat/channels/${general.id}/messages`, chen.accessToken, { body: '  Bonjour l\'équipe  ' });
     assert.equal(posted.status, 201);
-    assert.equal(posted.body.body, 'Bonjour l\'équipe', 'le texte est nettoyé des espaces');
+    assert.equal(posted.body.body, 'Bonjour l\'équipe', 'the text is trimmed of whitespace');
     assert.equal(posted.body.authorName, 'Chen Wei');
     const bruno1 = await call('GET', '/chat/channels', bruno.accessToken);
     assert.equal(bruno1.body.channels.find((c) => c.id === general.id).unread, 1);
@@ -73,7 +73,7 @@ describe('Messagerie : salons et compteurs de non-lus', () => {
     assert.equal(chen1.body.channels.find((c) => c.id === general.id).unread, 0);
   });
 
-  it('le mode « après » ne renvoie que les nouveaux messages (rafraîchissement)', async () => {
+  it('the "after" mode only returns the new messages (refresh)', async () => {
     const all = await call('GET', `/chat/channels/${general.id}/messages`, bruno.accessToken);
     const lastId = all.body.messages.at(-1).id;
     assert.deepEqual((await call('GET', `/chat/channels/${general.id}/messages?after=${lastId}`, bruno.accessToken)).body.messages, []);
@@ -83,7 +83,7 @@ describe('Messagerie : salons et compteurs de non-lus', () => {
     assert.equal(next.body.messages[0].body, 'Un de plus');
   });
 
-  it('pagine vers le passé avec « before »', async () => {
+  it('paginates into the past with "before"', async () => {
     const page = await call('GET', `/chat/channels/${general.id}/messages?limit=2`, bruno.accessToken);
     assert.equal(page.body.messages.length, 2);
     assert.equal(page.body.hasMore, true);
@@ -91,7 +91,7 @@ describe('Messagerie : salons et compteurs de non-lus', () => {
     assert.ok(older.body.messages.every((m) => m.id < page.body.messages[0].id));
   });
 
-  it('transforme les références de demandes en liens (seulement celles de son organisation)', async () => {
+  it('turns request references into links (only those of its own organization)', async () => {
     const t = (await call('GET', '/tickets?limit=1', bruno.accessToken)).body.tickets[0];
     const r = await call('POST', `/chat/channels/${general.id}/messages`, bruno.accessToken, { body: `Voir ${t.key} et ZZZ-9999` });
     assert.equal(r.status, 201);
@@ -100,9 +100,9 @@ describe('Messagerie : salons et compteurs de non-lus', () => {
   });
 });
 
-describe('Messagerie : messages directs et droits', () => {
+describe('Messaging: direct messages and permissions', () => {
   let dmId;
-  it('ouvre un message direct, une seule conversation par couple', async () => {
+  it('opens a direct message, a single conversation per pair', async () => {
     const members = (await call('GET', '/members', alice.accessToken)).body.members;
     const dana = members.find((m) => m.email === 'dana@kairos.dev');
     const a = await call('POST', '/chat/dm', chen.accessToken, { userId: dana.id });
@@ -111,37 +111,37 @@ describe('Messagerie : messages directs et droits', () => {
     assert.equal(a.body.id, b.body.id);
     assert.equal(a.body.peer.name, 'Dana Okafor');
     dmId = a.body.id;
-    assert.equal((await call('POST', '/chat/dm', chen.accessToken, { userId: members.find((m) => m.email === 'chen@kairos.dev').id })).status, 403, 'pas de conversation avec soi-même');
+    assert.equal((await call('POST', '/chat/dm', chen.accessToken, { userId: members.find((m) => m.email === 'chen@kairos.dev').id })).status, 403, 'no conversation with oneself');
   });
 
-  it("un message direct est invisible pour un tiers de la même organisation", async () => {
+  it("a direct message is invisible to a third party of the same organization", async () => {
     await call('POST', `/chat/channels/${dmId}/messages`, chen.accessToken, { body: 'Entre nous' });
     assert.equal((await call('GET', `/chat/channels/${dmId}/messages`, bruno.accessToken)).status, 404);
     assert.equal((await call('POST', `/chat/channels/${dmId}/messages`, bruno.accessToken, { body: 'Intrus' })).status, 404);
     assert.equal((await call('GET', '/chat/channels', bruno.accessToken)).body.channels.some((c) => c.id === dmId), false);
   });
 
-  it("une autre organisation ne voit ni salons, ni messages, et ne peut pas écrire dans les nôtres", async () => {
+  it("another organization sees no channels or messages, and cannot write in ours", async () => {
     const mine = await call('GET', '/chat/channels', outsider.accessToken);
-    assert.deepEqual(mine.body.channels.map((c) => c.name), ['general'], 'sa propre organisation a seulement son salon par défaut');
+    assert.deepEqual(mine.body.channels.map((c) => c.name), ['general'], 'its own organization only has its default channel');
     assert.notEqual(mine.body.channels[0].id, general.id);
     assert.equal((await call('GET', `/chat/channels/${general.id}/messages`, outsider.accessToken)).status, 404);
     assert.equal((await call('POST', `/chat/channels/${general.id}/messages`, outsider.accessToken, { body: 'Hello' })).status, 404);
   });
 
-  it('un lecteur lit mais ne peut pas écrire', async () => {
+  it('a viewer reads but cannot write', async () => {
     assert.equal((await call('GET', `/chat/channels/${general.id}/messages`, viewer.accessToken)).status, 200);
     assert.equal((await call('POST', `/chat/channels/${general.id}/messages`, viewer.accessToken, { body: 'Salut' })).status, 403);
   });
 
-  it('valide les messages : vide, trop long', async () => {
+  it('validates messages: empty, too long', async () => {
     assert.equal((await call('POST', `/chat/channels/${general.id}/messages`, bruno.accessToken, { body: '   ' })).status, 400);
     assert.equal((await call('POST', `/chat/channels/${general.id}/messages`, bruno.accessToken, { body: 'x'.repeat(4001) })).status, 400);
     assert.equal((await call('GET', '/chat/channels/not-a-uuid/messages', bruno.accessToken)).status, 400);
   });
 });
 
-describe('Messagerie : modification, suppression, création de salons', () => {
+describe('Messaging: editing, deletion, channel creation', () => {
   let msg;
   it("seul l'auteur modifie son message", async () => {
     msg = (await call('POST', `/chat/channels/${general.id}/messages`, bruno.accessToken, { body: 'Version 1' })).body;
@@ -153,27 +153,27 @@ describe('Messagerie : modification, suppression, création de salons', () => {
     assert.equal((await call('PATCH', `/chat/messages/${msg.id}`, alice.accessToken, { body: 'Même admin' })).status, 403);
   });
 
-  it("l'auteur ou un administrateur supprime ; un autre agent non ; une autre organisation ne peut rien", async () => {
+  it("the author or an administrator deletes; another agent cannot; another organization can do nothing", async () => {
     assert.equal((await call('DELETE', `/chat/messages/${msg.id}`, chen.accessToken)).status, 403);
     assert.equal((await call('DELETE', `/chat/messages/${msg.id}`, outsider.accessToken)).status, 404);
-    assert.equal((await call('DELETE', `/chat/messages/${msg.id}`, alice.accessToken)).status, 200, 'le propriétaire modère');
+    assert.equal((await call('DELETE', `/chat/messages/${msg.id}`, alice.accessToken)).status, 200, 'the owner moderates');
     const own = (await call('POST', `/chat/channels/${general.id}/messages`, chen.accessToken, { body: 'Je me reprends' })).body;
     assert.equal((await call('DELETE', `/chat/messages/${own.id}`, chen.accessToken)).status, 200);
   });
 
-  it('seuls les administrateurs créent des salons, avec un nom valide et unique', async () => {
+  it('only administrators create channels, with a valid and unique name', async () => {
     assert.equal((await call('POST', '/chat/channels', bruno.accessToken, { name: 'facturation' })).status, 403);
     assert.equal((await call('POST', '/chat/channels', alice.accessToken, { name: 'Nom invalide !' })).status, 400);
     const ok = await call('POST', '/chat/channels', alice.accessToken, { name: 'Facturation', topic: 'Tout sur la facturation' });
     assert.equal(ok.status, 201);
-    assert.equal(ok.body.name, 'facturation', 'le nom est mis en minuscules');
+    assert.equal(ok.body.name, 'facturation', 'the name is lowercased');
     assert.equal((await call('POST', '/chat/channels', alice.accessToken, { name: 'facturation' })).status, 409);
-    // Un salon créé après la première visite d'un membre apparaît chez lui, sans historique « non lu » parasite.
+    // A channel created after a member's first visit appears for them, without a spurious "unread" history.
     const bruno2 = await call('GET', '/chat/channels', bruno.accessToken);
     assert.ok(bruno2.body.channels.some((c) => c.name === 'facturation' && c.unread === 0));
   });
 
-  it('le salon général est protégé, un autre salon peut être supprimé par un administrateur', async () => {
+  it('the general channel is protected, another channel can be deleted by an administrator', async () => {
     assert.equal((await call('DELETE', `/chat/channels/${general.id}`, alice.accessToken)).status, 403);
     const c = (await call('POST', '/chat/channels', alice.accessToken, { name: `temp-${rid}` })).body;
     assert.equal((await call('DELETE', `/chat/channels/${c.id}`, bruno.accessToken)).status, 403);
@@ -181,7 +181,7 @@ describe('Messagerie : modification, suppression, création de salons', () => {
     assert.equal((await call('GET', `/chat/channels/${c.id}/messages`, alice.accessToken)).status, 404);
   });
 
-  it('refuse sans authentification', async () => {
+  it('refuses without authentication', async () => {
     assert.equal((await call('GET', '/chat/channels')).status, 401);
   });
 });

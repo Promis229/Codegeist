@@ -19,20 +19,20 @@ before(async () => {
 });
 after(async () => { await app.close(); await pool.end(); });
 
-describe('Contenus de démonstration dans la langue de l’interface (en-tête X-Lang)', () => {
+describe('Demonstration content in the interface language (X-Lang header)', () => {
   const firstMessage = async (lang) => {
     const channels = (await get('/chat/channels', lang)).channels;
     const general = channels.find((c) => c.name === 'general');
     return (await get(`/chat/channels/${general.id}/messages`, lang)).messages[0].body;
   };
-  it('affiche les messages d’équipe dans chaque langue, et le français sans en-tête', async () => {
+  it('shows team messages in each language, and French without a header', async () => {
     assert.match(await firstMessage('fr'), /Bonjour à tous/);
     assert.match(await firstMessage('en'), /Morning everyone/);
     assert.match(await firstMessage('es'), /Buenos días/);
     assert.match(await firstMessage(null), /Bonjour à tous/);
-    assert.match(await firstMessage('de'), /Bonjour à tous/, 'langue inconnue : texte d’origine');
+    assert.match(await firstMessage('de'), /Bonjour à tous/, 'unknown language: original text');
   });
-  it('traduit le sujet du salon, l’aperçu du dernier message et le message cité', async () => {
+  it('translates the channel topic, the last message preview and the quoted message', async () => {
     const en = (await get('/chat/channels', 'en')).channels;
     const incidents = en.find((c) => c.name === 'incidents');
     assert.equal(incidents.topic, 'Ongoing outages and coordination');
@@ -42,20 +42,20 @@ describe('Contenus de démonstration dans la langue de l’interface (en-tête X
     const quoted = msgs.find((m) => m.replyTo);
     assert.match(quoted.replyTo.body, /Spike in payment requests/);
   });
-  it('traduit les noms des règles d’automatisation et retrouve un message par sa traduction', async () => {
+  it('translates the automation rule names and finds a message by its translation', async () => {
     const rules = (await get('/rules', 'en')).rules;
     assert.ok(rules.some((r) => r.name === 'Enterprise customers: high priority'));
     assert.ok((await get('/rules')).rules.some((r) => /Clients enterprise/.test(r.name)));
     const hit = (await get('/search?q=firewall', 'en')).messages;
-    assert.ok(hit.length > 0 && /firewall/i.test(hit[0].body), 'recherche dans la traduction, résultat affiché en anglais');
+    assert.ok(hit.length > 0 && /firewall/i.test(hit[0].body), 'search in the translation, result shown in English');
   });
-  it('copilote : la réponse reste dans une seule langue, celle de la question (jamais un mélange de versions)', async () => {
+  it('copilot: the answer stays in a single language, the question\'s (never a mix of versions)', async () => {
     const ask = async (question) => (await app.inject({ method: 'POST', url: '/api/v1/intel/answer', headers: { authorization: `Bearer ${token}` }, payload: { question } })).json();
     const en = await ask('How do I reset my password? My customer cannot log in');
     assert.equal(en.abstained, false);
-    assert.doesNotMatch(en.answer, /restablecer|réinitialiser|Para |Pour /, 'monolingue : pas de phrases espagnoles ou françaises');
+    assert.doesNotMatch(en.answer, /restablecer|réinitialiser|Para |Pour /, 'monolingual: no Spanish or French sentences');
     const fr = await ask('Comment un client peut-il réinitialiser son mot de passe ?');
     assert.equal(fr.abstained, false);
-    assert.doesNotMatch(fr.answer, /To reset|Para restablecer/, 'monolingue : pas de phrases anglaises ou espagnoles');
+    assert.doesNotMatch(fr.answer, /To reset|Para restablecer/, 'monolingual: no English or Spanish sentences');
   });
 });

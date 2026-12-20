@@ -34,9 +34,11 @@ function InstallApp() {
   return (
     <Card i={1}>
       <CardHead title={t('pwa.title')} hint={t('pwa.hint')} right={status === 'installed' ? <Badge tone="good">{t('pwa.installed')}</Badge> : null} />
-      {status === 'available' && <button type="button" className="btn btn-primary" onClick={async () => { if (await install()) toast(t('pwa.done')); }}><Icon name="download" size={15} /> {t('pwa.install')}</button>}
-      {status === 'ios' && <p className="text-[13.5px] leading-relaxed text-[var(--muted)]">{t('pwa.ios')}</p>}
-      {status === 'unsupported' && <p className="text-[13.5px] leading-relaxed text-[var(--muted)]">{t('pwa.manual')}</p>}
+      <div className="px-5 pb-5 pt-4">
+        {status === 'available' && <button type="button" className="btn btn-primary" onClick={async () => { if (await install()) toast(t('pwa.done')); }}><Icon name="download" size={15} /> {t('pwa.install')}</button>}
+        {status === 'ios' && <p className="text-[13.5px] leading-relaxed text-[var(--muted)]">{t('pwa.ios')}</p>}
+        {status === 'unsupported' && <p className="text-[13.5px] leading-relaxed text-[var(--muted)]">{t('pwa.manual')}</p>}
+      </div>
     </Card>
   );
 }

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import http from 'node:http';
 import { createHash } from 'node:crypto';
 
-// Faux « Google » et faux « GitHub » : ils vérifient réellement PKCE (S256), le secret client et l'usage unique du code.
+// Fake "Google" and fake "GitHub": they really check PKCE (S256), the client secret and the single use of the code.
 const sha256b64 = (s) => createHash('sha256').update(s).digest('base64url');
 const issued = new Map();   // code -> { challenge, profile }
 const tokens = new Map();   // access_token -> profil
@@ -76,13 +76,13 @@ const callback = (provider, q) => app.inject({ method: 'GET', url: `/api/v1/auth
 before(async () => { await migrate(() => {}); app = await buildApp({ logger: false }); await app.ready(); });
 after(async () => { await app.close(); await pool.end(); stub.close(); });
 
-describe('OAuth Google et GitHub (flux complet contre de faux fournisseurs)', () => {
-  it('annonce les fournisseurs configurés', async () => {
+describe('Google and GitHub OAuth (full flow against fake providers)', () => {
+  it('announces the configured providers', async () => {
     const r = await call('GET', '/auth/providers');
     assert.deepEqual(r.body.providers.map((p) => [p.name, p.enabled]), [['google', true], ['github', true]]);
   });
 
-  it("la demande de connexion redirige vers le fournisseur avec PKCE S256, un état signé et la bonne adresse de retour", async () => {
+  it("the sign-in request redirects to the provider with PKCE S256, a signed state and the right return address", async () => {
     const r = await start('google');
     assert.equal(r.status, 302);
     const u = new URL(r.headers.location);
@@ -93,12 +93,12 @@ describe('OAuth Google et GitHub (flux complet contre de faux fournisseurs)', ()
     assert.match(u.searchParams.get('scope'), /openid email profile/);
   });
 
-  it('refuse une adresse de retour non autorisée (anti open-redirect)', async () => {
+  it('refuses an unauthorised return address (anti open-redirect)', async () => {
     assert.equal((await start('google', 'https://evil.example/steal')).status, 400);
-    assert.equal((await start('google', 'kairos://auth/callback')).status, 302); // application mobile : autorisée
+    assert.equal((await start('google', 'kairos://auth/callback')).status, 302); // mobile application: allowed
   });
 
-  it("Google : crée le compte, e-mail déjà vérifié, session ouverte, jetons dans le FRAGMENT (jamais dans la requête)", async () => {
+  it("Google: creates the account, e-mail already verified, session opened, tokens in the FRAGMENT (never in the query)", async () => {
     const email = `gabi-${rid}@example.com`;
     const a = authorize(await start('google'), google(`sub-${rid}`, email));
     const r = await callback('google', { code: a.code, state: a.state });
@@ -114,11 +114,11 @@ describe('OAuth Google et GitHub (flux complet contre de faux fournisseurs)', ()
     assert.equal(me.body.hasPassword, false);
     assert.equal(me.body.identities[0].provider, 'google');
     assert.ok(me.body.orgs.length >= 1);
-    // le refresh token fonctionne
+    // the refresh token works
     assert.equal((await call('POST', '/auth/refresh', { body: { refreshToken: f.get('refresh') } })).status, 200);
   });
 
-  it('une seconde connexion avec le même compte Google retrouve le même utilisateur', async () => {
+  it('a second sign-in with the same Google account finds the same user', async () => {
     const email = `again-${rid}@example.com`;
     const p = google(`sub-again-${rid}`, email);
     const a1 = authorize(await start('google'), p);
@@ -129,40 +129,40 @@ describe('OAuth Google et GitHub (flux complet contre de faux fournisseurs)', ()
     assert.equal(m1.body.user.id, m2.body.user.id);
   });
 
-  it("PKCE : un code émis pour un AUTRE défi est refusé, et un code ne sert qu'une fois", async () => {
+  it("PKCE: a code issued for ANOTHER challenge is refused, and a code is only used once", async () => {
     const a = authorize(await start('google'), google(`sub-pk-${rid}`, `pk-${rid}@example.com`));
     const other = authorize(await start('google'), google(`sub-pk2-${rid}`, `pk2-${rid}@example.com`));
-    // on présente le code de A avec l'état de B : le vérificateur ne correspond pas au défi de A
+    // we present A's code with B's state: the verifier does not match A's challenge
     const bad = await callback('google', { code: a.code, state: other.state });
     assert.equal(frag(bad.headers.location).get('error'), 'oauth_exchange_failed');
     const ok = authorize(await start('google'), google(`sub-once-${rid}`, `once-${rid}@example.com`));
     assert.ok(frag((await callback('google', { code: ok.code, state: ok.state })).headers.location).get('access'));
     const replay = await callback('google', { code: ok.code, state: ok.state });
-    assert.equal(frag(replay.headers.location).get('error'), 'oauth_exchange_failed'); // code déjà consommé
+    assert.equal(frag(replay.headers.location).get('error'), 'oauth_exchange_failed'); // code already consumed
   });
 
-  it("l'utilisateur refuse l'accès chez le fournisseur : retour dans l'application avec un code d'erreur, pas une page JSON", async () => {
+  it("the user denies access at the provider: back in the application with an error code, not a JSON page", async () => {
     const r = await callback('google', { error: 'access_denied', state: 'x' });
     assert.equal(r.statusCode, 302);
     assert.equal(frag(r.headers.location).get('error'), 'oauth_refused');
     assert.ok(r.headers.location.startsWith(WEB));
   });
 
-  it("état falsifié, expiré ou d'un autre fournisseur : refusé", async () => {
+  it("forged, expired or other-provider state: refused", async () => {
     const a = authorize(await start('google'), google(`sub-st-${rid}`, `st-${rid}@example.com`));
     assert.equal(frag((await callback('google', { code: a.code, state: `${a.state}x` })).headers.location).get('error'), 'oauth_state_invalid');
     assert.equal(frag((await callback('github', { code: a.code, state: a.state })).headers.location).get('error'), 'oauth_state_invalid');
     assert.equal(frag((await callback('google', { code: 'c', state: 'pas.un.jeton' })).headers.location).get('error'), 'oauth_state_invalid');
   });
 
-  it("e-mail non vérifié chez Google : aucun compte créé", async () => {
+  it("e-mail not verified at Google: no account created", async () => {
     const email = `unver-${rid}@example.com`;
     const a = authorize(await start('google'), google(`sub-un-${rid}`, email, false));
     assert.equal(frag((await callback('google', { code: a.code, state: a.state })).headers.location).get('error'), 'oauth_email_unverified');
     assert.equal(await one('SELECT 1 AS x FROM users WHERE email=$1', [email]), null);
   });
 
-  it("compte existant et vérifié : l'identité Google est liée, le mot de passe est conservé", async () => {
+  it("existing verified account: the Google identity is linked, the password is kept", async () => {
     const email = `linked-${rid}@example.com`;
     await call('POST', '/auth/register', { body: { email, password: 'Str0ng-Passphrase!', acceptTerms: true, acceptPrivacy: true, displayName: 'Lia', orgName: `Org ${email}` } });
     const code = [...outbox].reverse().find((m) => m.to === email).text.match(/\b(\d{6})\b/)[1];
@@ -174,22 +174,22 @@ describe('OAuth Google et GitHub (flux complet contre de faux fournisseurs)', ()
     assert.equal(me.body.hasPassword, true);
   });
 
-  it("anti pré-piratage : un compte NON confirmé créé par un tiers perd son mot de passe quand le vrai propriétaire se connecte par Google", async () => {
+  it("anti pre-hijacking: an UNCONFIRMED account created by a third party loses its password when the real owner signs in with Google", async () => {
     const email = `victim-${rid}@example.com`;
-    // l'attaquant s'inscrit avec l'e-mail de la victime et SON mot de passe, sans pouvoir le confirmer
+    // the attacker signs up with the victim's e-mail and THEIR password, without being able to confirm it
     assert.equal((await call('POST', '/auth/register', { body: { email, password: 'Attacker-Pass-123!', acceptTerms: true, acceptPrivacy: true, displayName: 'Pirate' } })).status, 201);
     const before = await one('SELECT password_hash, email_verified FROM users WHERE email=$1', [email]);
     assert.ok(before.password_hash && before.email_verified === false);
-    // la victime se connecte avec Google (le fournisseur prouve qu'elle possède l'adresse)
+    // the victim signs in with Google (the provider proves they own the address)
     const a = authorize(await start('google'), google(`sub-vic-${rid}`, email));
     assert.ok(frag((await callback('google', { code: a.code, state: a.state })).headers.location).get('access'));
     const after = await one('SELECT password_hash, email_verified FROM users WHERE email=$1', [email]);
-    assert.equal(after.password_hash, null, "le mot de passe de l'attaquant doit être effacé");
+    assert.equal(after.password_hash, null, "the attacker's password must be erased");
     assert.equal(after.email_verified, true);
     assert.equal((await call('POST', '/auth/login', { body: { email, password: 'Attacker-Pass-123!' } })).status, 401);
   });
 
-  it('compte désactivé : accès refusé', async () => {
+  it('disabled account: access refused', async () => {
     const email = `off-${rid}@example.com`;
     const p = google(`sub-off-${rid}`, email);
     const a = authorize(await start('google'), p);
@@ -199,21 +199,21 @@ describe('OAuth Google et GitHub (flux complet contre de faux fournisseurs)', ()
     assert.equal(frag((await callback('google', { code: b.code, state: b.state })).headers.location).get('error'), 'account_disabled');
   });
 
-  it('fournisseur en panne : message clair, pas une erreur brute', async () => {
+  it('provider down: clear message, not a raw error', async () => {
     const a = authorize(await start('google'), google(`sub-dn-${rid}`, `dn-${rid}@example.com`));
     upstreamDown = true;
     try { assert.equal(frag((await callback('google', { code: a.code, state: a.state })).headers.location).get('error'), 'oauth_upstream'); }
     finally { upstreamDown = false; }
   });
 
-  it("application mobile : le retour se fait vers kairos://auth/callback", async () => {
+  it("mobile application: the return goes to kairos://auth/callback", async () => {
     const a = authorize(await start('google', 'kairos://auth/callback'), google(`sub-mob-${rid}`, `mob-${rid}@example.com`));
     const r = await callback('google', { code: a.code, state: a.state });
     assert.ok(r.headers.location.startsWith('kairos://auth/callback#'), r.headers.location);
     assert.ok(frag(r.headers.location).get('access'));
   });
 
-  it("GitHub : n'accepte qu'un e-mail PRINCIPAL et VÉRIFIÉ", async () => {
+  it("GitHub: only accepts a PRIMARY and VERIFIED e-mail", async () => {
     const email = `hugo-${rid}@example.com`;
     const ok = authorize(await start('github'), github(7000 + 1, email));
     const t = frag((await callback('github', { code: ok.code, state: ok.state })).headers.location).get('access');

@@ -1,7 +1,7 @@
 import { after, before, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 process.env.NODE_ENV = 'test';
-process.env.DEMO_LOGIN = 'false'; // ce fichier vérifie le comportement par défaut, quelle que soit la valeur du .env local
+process.env.DEMO_LOGIN = 'false'; // this file checks the default behaviour, whatever the local .env says
 const { buildApp } = await import('../src/app.js');
 const { migrate } = await import('../src/db/migrate.js');
 const { seedDemo, resetDemo, DEMO } = await import('../src/db/seed.js');
@@ -30,28 +30,28 @@ async function registerAndVerify(email, password = 'Str0ng-Passphrase!') {
 
 before(async () => {
   await migrate(() => {});
-  await resetDemo(); // données neuves : la démo est datée « il y a X heures » et vieillit sinon
+  await resetDemo(); // fresh data: the demo is dated \"X hours ago\" and would age otherwise
   await seedDemo(() => {});
   app = await buildApp({ logger: false });
   await app.ready();
 });
 after(async () => { await app.close(); await pool.end(); });
 
-describe('Inscription et confirmation par code', () => {
+describe('Sign-up and confirmation by code', () => {
   const email = `reg-${rid}@example.com`;
-  it("n'ouvre AUCUNE session a l'inscription et envoie un code", async () => {
+  it("opens NO session at sign-up and sends a code", async () => {
     const r = await call('POST', '/auth/register', { body: { email, password: 'Str0ng-Passphrase!', acceptTerms: true, acceptPrivacy: true, displayName: 'Reg' } });
     assert.equal(r.status, 201);
     assert.equal(r.body.verificationRequired, true);
     assert.equal(r.body.accessToken, undefined);
     assert.match(lastCode(email), /^\d{6}$/);
   });
-  it('refuse la connexion tant que l\'email n\'est pas confirme', async () => {
+  it('refuses sign-in until the e-mail is confirmed', async () => {
     const r = await call('POST', '/auth/login', { body: { email, password: 'Str0ng-Passphrase!' } });
     assert.equal(r.status, 403);
     assert.equal(r.body.error, 'email_not_verified');
   });
-  it('rejette un mauvais code puis accepte le bon et ouvre la session', async () => {
+  it('rejects a wrong code, then accepts the right one and opens the session', async () => {
     const bad = await call('POST', '/auth/verify-email', { body: { email, code: '000000' === lastCode(email) ? '111111' : '000000' } });
     assert.equal(bad.status, 400);
     const ok = await call('POST', '/auth/verify-email', { body: { email, code: lastCode(email) } });
@@ -68,9 +68,9 @@ describe('Inscription et confirmation par code', () => {
     for (let i = 0; i < 6; i++) lastStatus = (await call('POST', '/auth/verify-email', { body: { email: e, code: real === '123456' ? '654321' : '123456' } })).status;
     assert.equal(lastStatus, 429);
     const ok = await call('POST', '/auth/verify-email', { body: { email: e, code: real } });
-    assert.notEqual(ok.status, 200); // le bon code ne rattrape plus un code brule
+    assert.notEqual(ok.status, 200); // the right code no longer rescues a burnt code
   });
-  it("refuse l'inscription sans acceptation des conditions et de la politique de confidentialite", async () => {
+  it("refuses sign-up without accepting the terms and the privacy policy", async () => {
     const base = { password: 'Str0ng-Passphrase!', displayName: 'NoConsent' };
     for (const extra of [{}, { acceptTerms: true }, { acceptPrivacy: true }, { acceptTerms: true, acceptPrivacy: false }, { acceptTerms: 'true', acceptPrivacy: 'true' }]) {
       const email = `noconsent-${rid}-${Object.keys(extra).length}-${JSON.stringify(extra).length}@example.com`;
@@ -79,18 +79,18 @@ describe('Inscription et confirmation par code', () => {
       assert.equal((await pool.query('SELECT 1 FROM users WHERE email=$1', [email])).rowCount, 0); // aucun compte cree
     }
   });
-  it("enregistre la date et la version acceptees", async () => {
+  it("records the accepted date and version", async () => {
     const row = (await pool.query('SELECT terms_accepted_at, terms_version FROM users WHERE email=$1', [email])).rows[0];
     assert.ok(row.terms_accepted_at);
     assert.match(row.terms_version, /^\d{4}-\d{2}-\d{2}$/);
   });
-  it('rejette un mot de passe faible', async () => {
+  it('rejects a weak password', async () => {
     const r = await call('POST', '/auth/register', { body: { email: `weak-${rid}@example.com`, password: 'password', acceptTerms: true, acceptPrivacy: true, displayName: 'W' } });
     assert.equal(r.status, 400);
   });
 });
 
-describe('Audience du jeton Forge', () => {
+describe('Forge token audience', () => {
   it("accepte l'ARI complet comme l'UUID nu", async () => {
     const { forgeAudiences } = await import('../src/auth/forge.js');
     const uuid = '873bb47a-15ff-4151-9a17-0ddd0bb3ce83';
@@ -100,44 +100,44 @@ describe('Audience du jeton Forge', () => {
   });
 });
 
-describe('Entrée démo : désactivée par défaut', () => {
-  it("/auth/demo n'existe pas sans DEMO_LOGIN=true, et /auth/providers ne l'annonce pas", async () => {
+describe('Demo entry: disabled by default', () => {
+  it("/auth/demo does not exist without DEMO_LOGIN=true, and /auth/providers does not announce it", async () => {
     assert.equal((await call('POST', '/auth/demo')).status, 404);
     assert.equal((await call('GET', '/auth/providers')).body.demo, false);
   });
 });
 
-describe('Securite des sessions', () => {
-  it('verrouille le compte apres 5 echecs, meme avec le bon mot de passe ensuite', async () => {
+describe('Session security', () => {
+  it('locks the account after 5 failures, even with the right password afterwards', async () => {
     const email = `lock-${rid}@example.com`;
     await registerAndVerify(email);
     for (let i = 0; i < 5; i++) assert.equal((await call('POST', '/auth/login', { body: { email, password: 'wrong-password-123' } })).status, 401);
     const r = await call('POST', '/auth/login', { body: { email, password: 'Str0ng-Passphrase!' } });
     assert.equal(r.status, 423);
   });
-  it("ne revele pas l'existence d'un compte", async () => {
+  it("does not reveal whether an account exists", async () => {
     const a = await call('POST', '/auth/login', { body: { email: `ghost-${rid}@example.com`, password: 'whatever-123456' } });
     const b = await call('POST', '/auth/login', { body: { email: DEMO.email, password: 'whatever-123456' } });
     assert.equal(a.status, 401); assert.equal(b.status, 401);
     assert.equal(a.body.message, b.body.message);
   });
-  it('rotation du refresh token + revocation de toute la famille en cas de rejeu', async () => {
+  it('refresh token rotation + revocation of the whole family on replay', async () => {
     const s = await registerAndVerify(`rot-${rid}@example.com`);
     const r1 = await call('POST', '/auth/refresh', { body: { refreshToken: s.refreshToken } });
     assert.equal(r1.status, 200);
-    // Tolérance de 10 s : deux onglets / un rechargement rapide présentent le même jeton presque en même temps.
+    // 10 s tolerance: two tabs / a quick reload present the same token almost at the same time.
     const twin = await call('POST', '/auth/refresh', { body: { refreshToken: s.refreshToken } });
-    assert.equal(twin.status, 200, 'un rejeu immédiat (second onglet) ne doit pas déconnecter');
+    assert.equal(twin.status, 200, 'an immediate replay (second tab) must not sign out');
     assert.notEqual(twin.body.refreshToken, r1.body.refreshToken);
-    assert.equal((await call('POST', '/auth/refresh', { body: { refreshToken: r1.body.refreshToken } })).status, 200, 'le premier onglet reste connecté');
-    // Hors tolérance, le rejeu d'un ancien jeton = vol : toute la famille est révoquée.
+    assert.equal((await call('POST', '/auth/refresh', { body: { refreshToken: r1.body.refreshToken } })).status, 200, 'the first tab stays signed in');
+    // Outside the tolerance, replaying an old token = theft: the whole family is revoked.
     await pool.query(`UPDATE refresh_tokens SET revoked_at = now() - interval '5 minutes' WHERE token_hash = encode(sha256($1::bytea), 'hex')`, [s.refreshToken]);
     const replay = await call('POST', '/auth/refresh', { body: { refreshToken: s.refreshToken } });
     assert.equal(replay.status, 401);
-    const after = await call('POST', '/auth/refresh', { body: { refreshToken: twin.body.refreshToken } }); // la famille entiere est morte
+    const after = await call('POST', '/auth/refresh', { body: { refreshToken: twin.body.refreshToken } }); // the whole family is dead
     assert.equal(after.status, 401);
   });
-  it('après une déconnexion, un ancien jeton ne ressuscite pas la session, même dans la fenêtre de tolérance', async () => {
+  it('after a sign-out, an old token does not resurrect the session, even within the tolerance window', async () => {
     const s = await registerAndVerify(`rot2-${rid}@example.com`);
     const r1 = await call('POST', '/auth/refresh', { body: { refreshToken: s.refreshToken } });
     assert.equal(r1.status, 200);
@@ -145,7 +145,7 @@ describe('Securite des sessions', () => {
     assert.equal((await call('POST', '/auth/refresh', { body: { refreshToken: s.refreshToken } })).status, 401);
     assert.equal((await call('POST', '/auth/refresh', { body: { refreshToken: r1.body.refreshToken } })).status, 401);
   });
-  it('2FA TOTP : activation, exigence a la connexion, code de secours a usage unique', async () => {
+  it('TOTP 2FA: activation, required at sign-in, single-use backup code', async () => {
     const email = `mfa-${rid}@example.com`;
     const s = await registerAndVerify(email);
     const setup = await call('POST', '/auth/2fa/setup', { token: s.accessToken });
@@ -164,13 +164,13 @@ describe('Securite des sessions', () => {
     const rec2 = await call('POST', '/auth/login/mfa', { body: { mfaToken: login.body.mfaToken, recoveryCode: en.body.recoveryCodes[0] } });
     assert.equal(rec2.status, 401);
   });
-  it('rejette un JWT forge ou sans signature valide', async () => {
+  it('rejects a forged JWT or one without a valid signature', async () => {
     const none = `${Buffer.from('{"alg":"none"}').toString('base64url')}.${Buffer.from('{"sub":"x","org":"y","role":"owner"}').toString('base64url')}.`;
     assert.equal((await call('GET', '/auth/me', { token: none })).status, 401);
     assert.equal((await call('GET', '/auth/me', { token: 'abc.def.ghi' })).status, 401);
     assert.equal((await call('GET', '/auth/me')).status, 401);
   });
-  it('reinitialisation de mot de passe : reponse neutre, lien a usage unique, sessions coupees', async () => {
+  it('password reset: neutral response, single-use link, sessions cut', async () => {
     const email = `pwr-${rid}@example.com`;
     const s = await registerAndVerify(email);
     const unknown = await call('POST', '/auth/password/forgot', { body: { email: `nobody-${rid}@example.com` } });
@@ -191,7 +191,7 @@ describe('Autorisations & isolation multi-organisation', () => {
     demo = (await call('POST', '/auth/login', { body: { email: DEMO.email, password: DEMO.password } })).body;
     other = await registerAndVerify(`other-${rid}@example.com`);
   });
-  it('une autre organisation ne voit aucun ticket de la demo', async () => {
+  it('another organization sees none of the demo tickets', async () => {
     const mine = await call('GET', '/tickets', { token: other.accessToken });
     assert.equal(mine.body.total, 0);
     const demoList = await call('GET', '/tickets?limit=1', { token: demo.accessToken });
@@ -201,14 +201,14 @@ describe('Autorisations & isolation multi-organisation', () => {
     assert.equal((await call('PATCH', `/tickets/${id}`, { token: other.accessToken, body: { status: 'closed' } })).status, 404);
     assert.equal((await call('GET', `/intel/tickets/${id}/replay`, { token: other.accessToken })).status, 404);
   });
-  it('un viewer ne peut pas ecrire ni administrer', async () => {
+  it('a viewer can neither write nor administer', async () => {
     const v = (await call('POST', '/auth/login', { body: { email: 'viewer@kairos.dev', password: DEMO.password } })).body;
     assert.equal((await call('GET', '/tickets', { token: v.accessToken })).status, 200);
     assert.equal((await call('POST', '/tickets', { token: v.accessToken, body: { title: 'Hello world' } })).status, 403);
     assert.equal((await call('GET', '/api-keys', { token: v.accessToken })).status, 403);
     assert.equal((await call('GET', '/audit', { token: v.accessToken })).status, 403);
   });
-  it("les cles d'API respectent leurs portees", async () => {
+  it("API keys respect their scopes", async () => {
     const k = await call('POST', '/api-keys', { token: demo.accessToken, body: { name: `ro-${rid}`, scopes: ['read'] } });
     assert.equal(k.status, 201);
     assert.match(k.body.key, /^kai_/);
@@ -218,7 +218,7 @@ describe('Autorisations & isolation multi-organisation', () => {
     await call('DELETE', `/api-keys/${k.body.id}`, { token: demo.accessToken });
     assert.equal((await call('GET', '/tickets?limit=1', { token: k.body.key })).status, 401);
   });
-  it('seul un owner peut promouvoir un owner ; le dernier owner est protege', async () => {
+  it('only an owner can promote an owner; the last owner is protected', async () => {
     const members = (await call('GET', '/members', { token: demo.accessToken })).body.members;
     const alice = members.find((m) => m.email === DEMO.email);
     assert.equal((await call('PATCH', `/members/${alice.id}`, { token: demo.accessToken, body: { role: 'agent' } })).status, 400);
@@ -226,10 +226,10 @@ describe('Autorisations & isolation multi-organisation', () => {
   });
 });
 
-describe('Tickets, PII et audit infalsifiable', () => {
+describe('Tickets, PII and tamper-evident audit', () => {
   let s;
   before(async () => { s = await registerAndVerify(`tk-${rid}@example.com`); });
-  it('cree un ticket, masque les donnees personnelles et garde un coffre reversible', async () => {
+  it('creates a ticket, masks personal data and keeps a reversible vault', async () => {
     const r = await call('POST', '/tickets', { token: s.accessToken, body: { title: 'Facture incorrecte', body: 'Mon email est jean.dupont@example.com et ma carte 4111 1111 1111 1111 a ete debitee deux fois.', customerEmail: 'jean.dupont@example.com' } });
     assert.equal(r.status, 201);
     assert.doesNotMatch(r.body.body, /jean\.dupont@/);
@@ -242,12 +242,12 @@ describe('Tickets, PII et audit infalsifiable', () => {
     assert.equal(rev.body.value, '4111 1111 1111 1111');
     assert.equal((await call('POST', '/intel/pii/reveal', { token: s.accessToken, body: { token, reason: 'x' } })).status, 400);
   });
-  it('la chaine d\'audit est valide, puis detecte toute falsification', async () => {
+  it('the audit chain is valid, then detects any tampering', async () => {
     const ok = await call('GET', '/audit/verify', { token: s.accessToken });
     assert.equal(ok.body.valid, true);
     assert.ok(ok.body.checked >= 2);
     const orgId = (await call('GET', '/auth/me', { token: s.accessToken })).body.activeOrgId;
-    // Le role applicatif ne peut plus modifier le journal (declencheur) : on simule un attaquant qui contourne la base.
+    // The application role can no longer modify the log (trigger): we simulate an attacker who bypasses the database.
     await assert.rejects(pool.query(`UPDATE audit_log SET actor='attaquant' WHERE org_id=$1`, [orgId]), /ajout seul/);
     const c = await pool.connect();
     try {
@@ -259,12 +259,12 @@ describe('Tickets, PII et audit infalsifiable', () => {
     assert.equal(broken.body.valid, false);
     assert.ok(broken.body.brokenAt > 0);
   });
-  it('le CSV neutralise les injections de formules', async () => {
+  it('the CSV neutralises formula injections', async () => {
     await call('POST', '/tickets', { token: s.accessToken, body: { title: '=HYPERLINK("http://evil","x")' } });
     const r = await app.inject({ method: 'GET', url: '/api/v1/tickets.csv', headers: { authorization: `Bearer ${s.accessToken}` } });
     assert.match(r.body, /"'=HYPERLINK/);
   });
-  it('lien de suivi public : jeton opaque, aucune donnee interne', async () => {
+  it('public tracking link: opaque token, no internal data', async () => {
     const t = (await call('POST', '/tickets', { token: s.accessToken, body: { title: 'Suivi public test' } })).body;
     await call('POST', `/tickets/${t.id}/comments`, { token: s.accessToken, body: { body: 'Note interne secrete', internal: true } });
     await call('POST', `/tickets/${t.id}/comments`, { token: s.accessToken, body: { body: 'Bonjour, nous regardons ca. Cordialement.' } });
@@ -280,7 +280,7 @@ describe('Tickets, PII et audit infalsifiable', () => {
 describe('Webhooks : SSRF, signature, anti-rejeu', () => {
   let s;
   before(async () => { s = await registerAndVerify(`wh-${rid}@example.com`); });
-  it('refuse les cibles internes', async () => {
+  it('refuses internal targets', async () => {
     for (const url of ['http://127.0.0.1:8080/x', 'http://169.254.169.254/latest/meta-data', 'http://localhost/x', 'http://[::1]/x', 'http://10.0.0.5/x', 'ftp://example.com/x']) {
       assert.equal((await call('POST', '/webhooks', { token: s.accessToken, body: { url } })).status, 400, url);
     }
@@ -297,16 +297,16 @@ describe('Webhooks : SSRF, signature, anti-rejeu', () => {
 describe('Regles (policy-as-code)', () => {
   let s;
   before(async () => { s = (await call('POST', '/auth/login', { body: { email: DEMO.email, password: DEMO.password } })).body; });
-  it('simule une regle sur l\'historique sans rien modifier', async () => {
+  it('simulates a rule on the history without changing anything', async () => {
     const r = await call('POST', '/rules/simulate', { token: s.accessToken, body: { condition: { field: 'text', op: 'contains', value: '502' }, actions: [{ type: 'set_priority', value: 'critical' }] } });
     assert.equal(r.status, 200);
     assert.ok(r.body.matched > 5);
   });
-  it('rejette une condition malformee ou une action inconnue', async () => {
+  it('rejects a malformed condition or an unknown action', async () => {
     assert.equal((await call('POST', '/rules', { token: s.accessToken, body: { name: 'x', condition: { field: 'nope', op: 'eq', value: 1 }, actions: [{ type: 'set_priority', value: 'low' }] } })).status, 400);
     assert.equal((await call('POST', '/rules', { token: s.accessToken, body: { name: 'x', condition: { field: 'text', op: 'contains', value: 'a' }, actions: [{ type: 'rm_rf' }] } })).status, 400);
   });
-  it('applique les regles a la creation (enterprise => haute priorite, menace de depart => escalade)', async () => {
+  it('applies the rules at creation (enterprise => high priority, threat to leave => escalation)', async () => {
     const t = await call('POST', '/tickets', { token: s.accessToken, body: { title: 'Nous allons resilier', body: 'Sans correctif nous allons resilier notre contrat.', customerEmail: 'sofia@initech.eu', priority: 'low' } });
     assert.equal(t.status, 201);
     assert.ok(['high', 'critical'].includes(t.body.priority));
@@ -315,17 +315,17 @@ describe('Regles (policy-as-code)', () => {
   });
 });
 
-describe('Intelligence sur les donnees de demonstration', () => {
+describe('Intelligence on the demonstration data', () => {
   let tk, first;
   before(async () => {
     tk = (await call('POST', '/auth/login', { body: { email: DEMO.email, password: DEMO.password } })).body.accessToken;
     first = (await call('GET', '/tickets?status=open&sort=frustration&limit=1', { token: tk })).body.tickets[0];
   });
-  it('1. trajectoire de frustration', async () => {
+  it('1. frustration trajectory', async () => {
     const r = await call('GET', `/intel/tickets/${first.id}/frustration`, { token: tk });
     assert.equal(r.status, 200); assert.ok(r.body.escalationRisk >= 0 && r.body.escalationRisk <= 1);
   });
-  it('2. doublons detectes parmi les tickets checkout', async () => {
+  it('2. duplicates detected among the checkout tickets', async () => {
     const list = (await call('GET', '/tickets?component=checkout&limit=3', { token: tk })).body.tickets;
     const r = await call('GET', `/intel/tickets/${list[0].id}/duplicates`, { token: tk });
     assert.ok(r.body.duplicates.some((d) => d.verdict === 'duplicate'));
@@ -335,7 +335,7 @@ describe('Intelligence sur les donnees de demonstration', () => {
     assert.ok(r.body.articles[0].decay > 0.3);
     assert.ok(r.body.articles.some((a) => a.reasons.length));
   });
-  it('4. lacune documentaire : le SAML n\'a aucun article', async () => {
+  it('4. documentation gap: SAML has no article', async () => {
     const r = await call('GET', '/intel/kb/gaps', { token: tk });
     assert.ok(r.body.gaps.some((g) => g.topTerms.some((t) => /saml|sso|certificat|metadata/.test(t))), JSON.stringify(r.body.gaps.map((g) => g.topTerms)));
   });
@@ -347,51 +347,51 @@ describe('Intelligence sur les donnees de demonstration', () => {
     const r = await call('GET', '/intel/sla/forecast', { token: tk });
     assert.ok(r.body.summary.breached + r.body.summary.atRisk > 0);
   });
-  it('7. churn : le client a menace de partir est en tete', async () => {
+  it('7. churn: the customer who threatened to leave comes first', async () => {
     const r = await call('GET', '/intel/customers-at-risk', { token: tk });
     assert.equal(r.body.customers[0].customer.name, 'Sofia Rossi');
     assert.equal(r.body.customers[0].level, 'high');
   });
-  it('8. incident emergent sur checkout, avec deploiement suspect', async () => {
+  it('8. emerging incident on checkout, with a suspect deployment', async () => {
     const r = await call('GET', '/intel/incidents/emerging', { token: tk });
     const inc = r.body.incidents.find((i) => i.component === 'checkout');
     assert.ok(inc, JSON.stringify(r.body));
     assert.ok(inc.blastRadius.enterprise >= 1);
     assert.equal(inc.suspectedDeploy?.name, 'Checkout service');
   });
-  it('9. rupture de volume', async () => {
+  it('9. volume break', async () => {
     assert.equal((await call('GET', '/intel/volume/changepoints', { token: tk })).status, 200);
   });
-  it('10. garde-fou de reponse', async () => {
+  it('10. reply guard', async () => {
     const r = await call('POST', '/intel/reply/guard', { token: tk, body: { body: 'NOUS GARANTISSIMONS QUE CA NE SE REPRODUIRA JAMAIS !!! Contactez-moi au 06 12 34 56 78. Notre faute.' } });
     assert.equal(r.body.safeToSend, false);
     assert.ok(r.body.issues.some((i) => i.code === 'donnee_personnelle'));
     const good = await call('POST', '/intel/reply/guard', { token: tk, body: { body: 'Bonjour, nous avons bien recu votre demande et revenons vers vous sous 24 h. Cordialement.' } });
     assert.equal(good.body.safeToSend, true);
   });
-  it('12. rejeu de resolution', async () => {
+  it('12. resolution replay', async () => {
     const t = (await call('GET', '/tickets?status=resolved&limit=1', { token: tk })).body.tickets[0];
     const r = await call('GET', `/intel/tickets/${t.id}/replay`, { token: tk });
     assert.ok(r.body.timeline.length >= 2);
   });
-  it('13. synthese de runbook', async () => {
+  it('13. runbook synthesis', async () => {
     const ids = (await call('GET', '/tickets?component=sso&status=resolved&limit=4', { token: tk })).body.tickets.map((t) => t.id);
     const r = await call('POST', '/intel/runbooks/synthesize', { token: tk, body: { ticketIds: ids } });
     assert.equal(r.status, 200); assert.ok(r.body.steps.length >= 1);
   });
-  it('14/25. burn-out et meteo d\'equipe', async () => {
+  it('14/25. burn-out and team weather', async () => {
     assert.ok((await call('GET', '/intel/team/burnout', { token: tk })).body.team.length >= 4);
     assert.ok((await call('GET', '/intel/team/mood', { token: tk })).body.weather);
   });
   it('15. releve d\'equipe', async () => {
     assert.match((await call('GET', '/intel/handoff', { token: tk })).body.markdown, /Releve d'equipe/);
   });
-  it('16. contrefactuel de routage', async () => {
+  it('16. routing counterfactual', async () => {
     const t = (await call('GET', '/tickets?component=sso&status=open&limit=1', { token: tk })).body.tickets[0];
     const r = await call('POST', '/intel/routing/counterfactual', { token: tk, body: { ticketId: t.id } });
     assert.equal(r.status, 200); assert.ok(r.body.candidates.length >= 1);
   });
-  it('17. reponse sourcee avec citations, et ABSTENTION hors sujet', async () => {
+  it('17. sourced answer with citations, and ABSTENTION when off topic', async () => {
     const ok = await call('POST', '/intel/answer', { token: tk, body: { question: 'Comment reinitialiser mon mot de passe ? Le lien expire' } });
     assert.equal(ok.body.abstained, false);
     assert.ok(ok.body.citations.length >= 1);
@@ -403,11 +403,11 @@ describe('Intelligence sur les donnees de demonstration', () => {
     const r = await call('GET', '/intel/regressions', { token: tk });
     assert.ok(r.body.regressions.some((x) => x.deploy.component === 'api'), JSON.stringify(r.body));
   });
-  it('22-23. ROI et vocabulaire emergent', async () => {
+  it('22-23. ROI and emerging vocabulary', async () => {
     assert.equal((await call('GET', '/intel/roi', { token: tk })).status, 200);
     assert.equal((await call('GET', '/intel/terms/emerging', { token: tk })).status, 200);
   });
-  it('26. suggestion de portail publique (rate-limited, portail active uniquement)', async () => {
+  it('26. public portal suggestion (rate-limited, enabled portal only)', async () => {
     const r = await call('POST', '/public/portal/acme/suggest', { body: { text: 'Je ne peux plus me connecter mot de passe oublie' } });
     assert.equal(r.status, 200); assert.ok(r.body.suggestions.length >= 1);
     assert.equal((await call('POST', '/public/portal/inconnu/suggest', { body: { text: 'Je ne peux plus me connecter' } })).status, 404);
@@ -419,7 +419,7 @@ describe('Intelligence sur les donnees de demonstration', () => {
 });
 
 describe('Integration Forge (FIT)', () => {
-  it('refuse un jeton non signe par Atlassian puis accepte un jeton verifie', async () => {
+  it('refuses a token not signed by Atlassian, then accepts a verified token', async () => {
     const fake = `${Buffer.from('{"alg":"RS256"}').toString('base64url')}.${Buffer.from('{}').toString('base64url')}.sig`;
     const { unauthorized } = await import('../src/lib/errors.js');
     setForgeVerifier(async () => { throw unauthorized('Forge Invocation Token invalide'); });
@@ -434,8 +434,8 @@ describe('Integration Forge (FIT)', () => {
     assert.equal(triage.status, 200);
     assert.ok(triage.body.possibleDuplicates.length >= 1);
     const self = await call('POST', '/forge/triage', { token: fake, body: { issueKey: 'SUP-1', summary: 'Paiement impossible 502', description: 'caisse' } });
-    assert.equal(self.body.possibleDuplicates.length, 0); // le panneau d'une demande ne la signale pas comme son propre doublon
-    // Le statut Jira suit : termine = resolu, puis rouvert = ouvert ; une demande inconnue renvoie 404 (le declencheur l'ignore).
+    assert.equal(self.body.possibleDuplicates.length, 0); // a request's panel does not flag it as its own duplicate
+    // The Jira status follows: done = resolved, then reopened = open; an unknown request returns 404 (the trigger ignores it).
     const resolved = await call('POST', '/forge/status', { token: fake, body: { issueKey: 'SUP-1', status: 'resolved' } });
     assert.equal(resolved.status, 200);
     assert.equal(resolved.body.status, 'resolved');
@@ -445,7 +445,7 @@ describe('Integration Forge (FIT)', () => {
     assert.equal(reopened.body.status, 'open');
     const unknown = await call('POST', '/forge/status', { token: fake, body: { issueKey: 'NOPE-9', status: 'resolved' } });
     assert.equal(unknown.status, 404);
-    // Deux sites Atlassian = deux organisations : le second ne voit pas les demandes du premier.
+    // Two Atlassian sites = two organizations: the second does not see the first one's requests.
     setForgeVerifier(async () => ({ context: { cloudId: `other-${rid}-abcdef` }, principal: null }));
     const other = await call('POST', '/forge/status', { token: fake, body: { issueKey: 'SUP-1', status: 'resolved' } });
     assert.equal(other.status, 404);

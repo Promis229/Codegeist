@@ -42,7 +42,7 @@ before(async () => {
 after(async () => { await app.close(); await pool.end(); });
 
 describe('Row-level security PostgreSQL', () => {
-  it('chaque table portant org_id est protegee par une politique (garde contre l\'oubli sur une future table)', async () => {
+  it('every table carrying org_id is protected by a policy (guard against forgetting it on a future table)', async () => {
     const exempt = ['orgs', 'memberships', 'api_keys', 'audit_log', 'schema_migrations', 'rate_limits'];
     const { rows } = await pool.query(
       `SELECT c.table_name, cl.relrowsecurity AS rls,
@@ -52,19 +52,19 @@ describe('Row-level security PostgreSQL', () => {
         WHERE c.table_schema = 'public' AND c.column_name = 'org_id' AND c.data_type = 'uuid' AND c.table_name <> ALL($1)`, [exempt]);
     assert.ok(rows.length >= 10, `tables protegees : ${rows.length}`);
     const bad = rows.filter((r) => !r.rls || !r.policy).map((r) => r.table_name);
-    assert.deepEqual(bad, [], `tables sans RLS : ${bad.join(', ')}`);
+    assert.deepEqual(bad, [], `tables without RLS: ${bad.join(', ')}`);
   });
 
-  it('une requete qui OUBLIE le filtre d\'organisation ne voit que son organisation', async () => {
+  it('a query that FORGETS the organization filter only sees its own organization', async () => {
     const all = (await pool.query('SELECT count(*)::int AS n FROM tickets WHERE title LIKE $1', [`%${rid}`])).rows[0].n;
-    assert.equal(all, 5, 'hors contexte (proprietaire) : tout est visible');
+    assert.equal(all, 5, 'outside any context (owner): everything is visible');
     const seenByA = await asTenant(A.orgId, async () => (await query('SELECT count(*)::int AS n FROM tickets WHERE title LIKE $1', [`%${rid}`])).rows[0].n);
     const seenByB = await asTenant(B.orgId, async () => (await query('SELECT count(*)::int AS n FROM tickets WHERE title LIKE $1', [`%${rid}`])).rows[0].n);
     assert.equal(seenByA, 2);
     assert.equal(seenByB, 3);
   });
 
-  it('les tables filles (commentaires, evenements) suivent la ligne parente', async () => {
+  it('child tables (comments, events) follow the parent row', async () => {
     const own = await asTenant(A.orgId, async () => (await query(`SELECT count(*)::int AS n FROM ticket_comments c JOIN tickets t ON t.id=c.ticket_id WHERE t.title LIKE $1`, [`%${rid}`])).rows[0].n);
     assert.equal(own, 2);
     const raw = await asTenant(A.orgId, async () => (await query(`SELECT count(*)::int AS n FROM ticket_comments WHERE body LIKE 'commentaire %'`)).rows[0].n);
@@ -74,7 +74,7 @@ describe('Row-level security PostgreSQL', () => {
     assert.equal(leak, 0);
   });
 
-  it('ecrire, modifier ou supprimer chez une autre organisation est refuse par la base', async () => {
+  it('writing, updating or deleting in another organization is refused by the database', async () => {
     const upd = await asTenant(A.orgId, () => query(`UPDATE tickets SET title='pirate' WHERE org_id=$1`, [B.orgId]));
     assert.equal(upd.rowCount, 0);
     const del = await asTenant(A.orgId, () => query(`DELETE FROM tickets WHERE org_id=$1`, [B.orgId]));
@@ -86,18 +86,18 @@ describe('Row-level security PostgreSQL', () => {
     assert.equal((await pool.query(`SELECT count(*)::int AS n FROM tickets WHERE org_id=$1 AND title='pirate'`, [B.orgId])).rows[0].n, 0);
   });
 
-  it('les transactions (tx) s\'executent aussi sous le role restreint', async () => {
+  it('transactions (tx) also run under the restricted role', async () => {
     const who = await asTenant(A.orgId, () => tx(async (db) => (await db.one('SELECT current_user AS u, current_setting(\'app.org_id\') AS org'))));
     assert.equal(who.u, 'kairos_app');
     assert.equal(who.org, A.orgId);
   });
 
-  it('sans organisation connue, aucun role restreint ni acces implicite : la requete anonyme ne voit rien de plus', async () => {
+  it('without a known organization, no restricted role or implicit access: the anonymous query sees nothing more', async () => {
     const r = await call('GET', '/tickets');
     assert.equal(r.status, 401);
   });
 
-  it('toute l\'application fonctionne sous RLS : lecture, ecriture et isolation par l\'API', async () => {
+  it('the whole application works under RLS: read, write and isolation through the API', async () => {
     const list = await call('GET', '/tickets', { token: A.token });
     assert.equal(list.status, 200);
     assert.equal(list.body.tickets.filter((t) => t.title.endsWith(rid)).length, 2);

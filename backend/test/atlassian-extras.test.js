@@ -9,7 +9,7 @@ const { pool } = await import('../src/db/pool.js');
 const { outbox } = await import('../src/lib/mailer.js');
 const { findLoomLinks } = await import('../src/lib/loom.js');
 
-// Faux oEmbed Loom : enregistre les requetes recues.
+// Fake Loom oEmbed: records the requests received.
 const asked = [];
 const stub = http.createServer((req, res) => {
   asked.push(req.url);
@@ -40,19 +40,19 @@ before(async () => {
 after(async () => { await app.close(); stub.close(); await pool.end(); });
 
 describe('Loom', () => {
-  it('ne detecte que de vrais liens de partage Loom, sans doublon, plafonnes', () => {
+  it('only detects real Loom share links, without duplicates, capped', () => {
     const id = 'a'.repeat(32);
     const links = findLoomLinks(`Voir https://www.loom.com/share/${id} et https://loom.com/share/${id.toUpperCase()} puis https://evil.com/loom.com/share/${id} et http://loom.com/share/${id} et https://www.loom.com/share/court`);
     assert.deepEqual(links, [`https://www.loom.com/share/${id}`]);
     assert.equal(findLoomLinks(Array.from({ length: 9 }, (_, i) => `https://www.loom.com/share/${String(i).repeat(32)}`).join(' ')).length, 5);
   });
-  it('le triage Forge enrichit la video (titre, vignette HTTPS, duree) et n\'appelle que l\'hote Loom fixe', async () => {
+  it('the Forge triage enriches the video (title, HTTPS thumbnail, duration) and only calls the fixed Loom host', async () => {
     const r = await call('POST', '/forge/triage', { body: { summary: 'Erreur au paiement', description: 'Regardez https://www.loom.com/share/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa et http://169.254.169.254/ aussi' } });
     assert.equal(r.status, 200, JSON.stringify(r.body));
     assert.deepEqual(r.body.videos, [{ url: `https://www.loom.com/share/${'a'.repeat(32)}`, title: 'Erreur au paiement', thumbnail: 'https://cdn.loom.com/t.jpg', durationSec: 42 }]);
-    assert.ok(asked.every((u) => u.startsWith('/v1/oembed?url=https%3A%2F%2Fwww.loom.com%2Fshare%2F')), 'seules des URLs Loom canoniques sont interrogees');
+    assert.ok(asked.every((u) => u.startsWith('/v1/oembed?url=https%3A%2F%2Fwww.loom.com%2Fshare%2F')), 'only canonical Loom URLs are queried');
   });
-  it('une vignette non HTTPS est ecartee, un Loom injoignable ne casse pas le triage', async () => {
+  it('a non-HTTPS thumbnail is dropped, an unreachable Loom does not break the triage', async () => {
     const r = await call('POST', '/forge/videos', { body: { text: 'https://www.loom.com/share/cccccccccccccccccccccccccccccccc https://www.loom.com/share/dddddddddddddddddddddddddddddddd' } });
     assert.equal(r.status, 200);
     assert.equal(r.body.videos[0].thumbnail, null);
@@ -60,8 +60,8 @@ describe('Loom', () => {
   });
 });
 
-describe('Compass : insights par composant', () => {
-  it('compte les demandes et deploiements du composant, insensible a la casse, sans fuite entre organisations', async () => {
+describe('Compass: insights per component', () => {
+  it('counts the requests and deployments of the component, case-insensitive, with no leak between organizations', async () => {
     for (const [title, prio] of [['Paiement refuse', 'high'], ['Page blanche au paiement', 'critical']]) {
       assert.equal((await call('POST', '/tickets', { body: { title: `${title} ${rid}`, body: 'details', priority: prio, component: 'Checkout' } })).status, 201);
     }
@@ -81,8 +81,8 @@ describe('Compass : insights par composant', () => {
   });
 });
 
-describe('Teamwork Graph : documents de synthese', () => {
-  it('produit un document par composant actif et la liste des demandes critiques, sans donnee nominative', async () => {
+describe('Teamwork Graph: summary documents', () => {
+  it('produces one document per active component and the list of critical requests, with no named data', async () => {
     const r = await call('GET', '/forge/graph/documents');
     assert.equal(r.status, 200);
     const ids = r.body.documents.map((d) => d.id);
@@ -91,7 +91,7 @@ describe('Teamwork Graph : documents de synthese', () => {
     const handoff = r.body.documents.find((d) => d.id === 'kairos-handoff');
     assert.match(handoff.text, /\[critical\].*Page blanche au paiement/);
     const text = JSON.stringify(r.body);
-    assert.ok(!/@/.test(text.replace(/@kairos/g, '')), 'aucune adresse e-mail dans les documents');
+    assert.ok(!/@/.test(text.replace(/@kairos/g, '')), 'no e-mail address in the documents');
     for (const d of r.body.documents) assert.ok(d.id && d.title && d.text && d.updatedAt);
     const other = `x-${rid}@example.com`;
     await call('POST', '/auth/register', { tok: null, body: { email: other, password: 'Str0ng-Passphrase!', acceptTerms: true, acceptPrivacy: true, displayName: 'C', orgName: `C ${rid}` } });

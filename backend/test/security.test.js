@@ -35,26 +35,26 @@ before(async () => { await migrate(() => {}); app = await buildApp({ logger: fal
 after(async () => { await app.close(); await pool.end(); });
 
 describe('Chiffrement au repos : trousseau, contexte, rotation', () => {
-  it('chiffre en v2 avec identifiant de cle et relit', () => {
+  it('encrypts in v2 with a key id and reads back', () => {
     const blob = crypto.encrypt('secret-totp', 'totp');
     assert.match(blob, /^v2\.[0-9a-f]{8}\./);
     assert.equal(crypto.decrypt(blob, 'totp'), 'secret-totp');
     assert.equal(crypto.needsRotation(blob), false);
   });
-  it('un blob copie dans une autre colonne (autre contexte) est rejete', () => {
+  it('a blob copied into another column (other context) is rejected', () => {
     const blob = crypto.encrypt('whsec_x', 'webhook');
     assert.throws(() => crypto.decrypt(blob, 'totp'));
-    assert.throws(() => crypto.decrypt(blob)); // contexte par defaut
+    assert.throws(() => crypto.decrypt(blob)); // default context
   });
-  it('detecte toute alteration du blob', () => {
+  it('detects any alteration of the blob', () => {
     const parts = crypto.encrypt('valeur', 'pii').split('.');
     const ct = Buffer.from(parts[4], 'base64url'); ct[0] ^= 1; parts[4] = ct.toString('base64url');
     assert.throws(() => crypto.decrypt(parts.join('.'), 'pii'));
     const swapKid = crypto.encrypt('valeur', 'pii').split('.'); swapKid[1] = '00000000';
     assert.throws(() => crypto.decrypt(swapKid.join('.'), 'pii'), /cle de chiffrement inconnue/);
   });
-  it('lit encore les anciens blobs v1 et demande leur rotation', async () => {
-    // Fabrique un blob au format historique (cle brute, sans contexte).
+  it('still reads the old v1 blobs and requests their rotation', async () => {
+    // Builds a blob in the legacy format (raw key, no context).
     const iv = randomBytes(12);
     const c = createCipheriv('aes-256-gcm', (await import('../src/config/env.js')).env.encryptionKey, iv);
     const ct = Buffer.concat([c.update('ancien', 'utf8'), c.final()]);
@@ -62,7 +62,7 @@ describe('Chiffrement au repos : trousseau, contexte, rotation', () => {
     assert.equal(crypto.decrypt(v1, 'totp'), 'ancien');
     assert.equal(crypto.needsRotation(v1), true);
   });
-  it('rotation : une nouvelle cle principale lit les donnees de l\'ancienne, et sans elle les donnees sont illisibles', () => {
+  it('rotation: a new main key reads the old key\'s data, and without it the data is unreadable', () => {
     const oldKey = randomBytes(32).toString('hex');
     const newKey = randomBytes(32).toString('hex');
     const run = (envExtra, code) => execFileSync(process.execPath, ['--input-type=module', '-e', code], {
@@ -77,8 +77,8 @@ describe('Chiffrement au repos : trousseau, contexte, rotation', () => {
   });
 });
 
-describe('Script de rotation des secrets stockes', () => {
-  it('re-chiffre les anciennes valeurs (v1) sous la cle courante, sans perdre aucune donnee, et est idempotent', async () => {
+describe('Stored secrets rotation script', () => {
+  it('re-encrypts the old values (v1) under the current key, losing no data, and is idempotent', async () => {
     const { rotateEncryptedColumns } = await import('../src/lib/rotate.js');
     const { orgId } = await newAccount('rot');
     const iv = randomBytes(12);
@@ -88,7 +88,7 @@ describe('Script de rotation des secrets stockes', () => {
     await pool.query(`INSERT INTO pii_vault(org_id, token, kind, value_enc) VALUES ($1,$2,'email',$3)`, [orgId, `<EMAIL_rot${rid}>`, v1]);
     const dry = await rotateEncryptedColumns({ apply: false });
     assert.ok(dry.remaining >= 1);
-    assert.equal((await pool.query('SELECT value_enc FROM pii_vault WHERE org_id=$1', [orgId])).rows[0].value_enc, v1, 'la simulation ne modifie rien');
+    assert.equal((await pool.query('SELECT value_enc FROM pii_vault WHERE org_id=$1', [orgId])).rows[0].value_enc, v1, 'the dry run changes nothing');
     const done = await rotateEncryptedColumns({ apply: true });
     assert.equal(done.remaining, 0);
     const after = (await pool.query('SELECT value_enc FROM pii_vault WHERE org_id=$1', [orgId])).rows[0].value_enc;
@@ -99,24 +99,24 @@ describe('Script de rotation des secrets stockes', () => {
 });
 
 describe('Garde SSRF', () => {
-  it('classe correctement les adresses internes et publiques', () => {
+  it('classifies internal and public addresses correctly', () => {
     for (const ip of ['127.0.0.1', '10.1.2.3', '172.16.0.1', '172.31.255.255', '192.168.1.1', '169.254.169.254', '100.64.0.1', '0.0.0.0', '224.0.0.1',
       '::1', '::', 'fe80::1', 'fc00::1', 'fd12::1', '::ffff:127.0.0.1', '::ffff:7f00:1', '::ffff:a9fe:a9fe', '64:ff9b::7f00:1', 'pas-une-ip']) {
       assert.equal(ssrf.isPrivateIp(ip), true, ip);
     }
     for (const ip of ['8.8.8.8', '1.1.1.1', '172.15.0.1', '172.32.0.1', '93.184.216.34', '2606:4700:4700::1111']) assert.equal(ssrf.isPrivateIp(ip), false, ip);
   });
-  it('refuse les URLs dangereuses a l\'enregistrement', async () => {
+  it('refuses dangerous URLs at registration', async () => {
     for (const u of ['http://169.254.169.254/latest/meta-data', 'http://127.0.0.1:5432', 'http://[::1]/', 'http://[::ffff:127.0.0.1]/', 'http://2130706433/',
       'http://0x7f.1/', 'file:///etc/passwd', 'ftp://example.com', 'http://user:pw@example.com/', 'http://localhost/']) {
       await assert.rejects(ssrf.assertPublicUrl(u), undefined, u);
     }
   });
-  it('anti DNS-rebinding : le controle se refait a la connexion, sur l\'adresse reellement utilisee', async () => {
+  it('anti DNS-rebinding: the check is redone at connection time, on the address actually used', async () => {
     await assert.rejects(new Promise((resolve, reject) => ssrf.safeLookup('localhost', {}, (e, a) => (e ? reject(e) : resolve(a)))), { code: 'ESSRF' });
     await assert.rejects(new Promise((resolve, reject) => ssrf.safeLookup('localhost', { all: true }, (e, a) => (e ? reject(e) : resolve(a)))), { code: 'ESSRF' });
   });
-  it('safePost n\'atteint jamais une cible interne', async () => {
+  it('safePost never reaches an internal target', async () => {
     await assert.rejects(ssrf.safePost('http://127.0.0.1:9/x', { body: '{}' }));
   });
 });
@@ -127,7 +127,7 @@ describe('Journal d\'audit : ajout seul + ancrage externe', () => {
     orgId = (await newAccount('audit')).orgId;
     for (let i = 0; i < 4; i++) await audit(orgId, null, 'test.event', 'x', String(i), { i });
   });
-  it('la base refuse UPDATE, DELETE et TRUNCATE sur audit_log', async () => {
+  it('the database refuses UPDATE, DELETE and TRUNCATE on audit_log', async () => {
     await assert.rejects(pool.query(`UPDATE audit_log SET actor='x' WHERE org_id=$1`, [orgId]), /ajout seul/);
     await assert.rejects(pool.query(`DELETE FROM audit_log WHERE org_id=$1`, [orgId]), /ajout seul/);
     await assert.rejects(pool.query('TRUNCATE audit_log'), /ajout seul/);

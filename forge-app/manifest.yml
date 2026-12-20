@@ -1,19 +1,19 @@
 modules:
   # ------------------------------------------------------------------
-  # Agent Rovo : le copilote de support. Il enchaine les actions ci-dessous.
+  # Rovo agent: the support copilot. It chains the actions below.
   # ------------------------------------------------------------------
   rovo:agent:
     - key: kairos-agent
       name: Kairos Support Copilot
-      description: Triage, reponse sourcee, risque de churn et releve d'equipe pour
-        votre service desk, relies a Jira et Confluence.
+      description: Triage, sourced answers, churn risk and shift handoff for your
+        service desk, connected to Jira and Confluence.
       icon: resource:static;icons/kairos.svg
       prompt: resource:static;prompts/kairos-agent.txt
       conversationStarters:
-        - Triage cette demande client et dis-moi ce qui existe deja
-        - Quels clients sont les plus a risque de partir ?
-        - Prepare le releve d'equipe pour la prochaine equipe
-        - Y a-t-il un incident en train de naitre ?
+        - Triage this customer request and tell me what already exists
+        - Which customers are most likely to leave?
+        - Prepare the shift handoff for the next team
+        - Is an incident forming?
       actions:
         - triage-request
         - answer-with-sources
@@ -24,8 +24,8 @@ modules:
         - find-similar
 
   # ------------------------------------------------------------------
-  # Serveur MCP : les memes actions, exposees comme outils a Rovo Studio et aux clients MCP externes (Claude, etc.).
-  # URL : https://mcp.atlassian.com/forge/<UUID de app.id>  (exposition externe a activer par l'administrateur du site)
+  # MCP server: the same actions, exposed as tools to Rovo Studio and to external MCP clients (Claude, etc.).
+  # URL: https://mcp.atlassian.com/forge/<UUID of app.id>  (external exposure to be enabled by the site administrator)
   # ------------------------------------------------------------------
   rovo:mcp:
     - key: kairos-mcp
@@ -40,111 +40,110 @@ modules:
         - find-similar
 
   # ------------------------------------------------------------------
-  # Actions de l'agent (chacune appelle le backend Kairos)
+  # Agent actions (each one calls the Kairos backend)
   # ------------------------------------------------------------------
   action:
     - key: triage-request
-      name: Triager une demande
+      name: Triage a request
       function: triage-request-fn
       actionVerb: GET
-      description: Analyse une demande client (ton, frustration, priorite suggeree) et
-        retrouve les articles Confluence pertinents et les tickets similaires
-        deja traites.
+      description: Analyses a customer request (tone, frustration, suggested priority)
+        and finds the relevant Confluence articles and the similar tickets
+        already handled.
       inputs:
         summary:
-          title: Resume
+          title: Summary
           type: string
           required: true
-          description: Titre ou resume de la demande
+          description: Title or summary of the request
         description:
           title: Description
           type: string
           required: false
-          description: Corps complet de la demande
+          description: Full body of the request
     - key: answer-with-sources
-      name: Repondre avec sources
+      name: Answer with sources
       function: answer-fn
       actionVerb: GET
-      description: Compose une reponse a partir de la base de connaissances et des
-        resolutions passees, avec citations. S'abstient explicitement si la
-        confiance est trop faible.
+      description: Composes an answer from the knowledge base and past resolutions,
+        with citations. Explicitly abstains when the confidence is too low.
       inputs:
         question:
           title: Question
           type: string
           required: true
-          description: La question du client
+          description: The customer's question
     - key: customers-at-risk
-      name: Clients a risque
+      name: Customers at risk
       function: risk-fn
       actionVerb: GET
-      description: Liste les clients avec le plus fort risque d'attrition, avec les
-        signaux qui l'expliquent.
+      description: Lists the customers with the highest churn risk, with the signals
+        that explain it.
       inputs:
         limit:
-          title: Nombre
+          title: Count
           type: integer
           required: false
-          description: Nombre maximal de clients
+          description: Maximum number of customers
     - key: emerging-incidents
-      name: Incidents emergents
+      name: Emerging incidents
       function: incidents-fn
       actionVerb: GET
-      description: Detecte un pic anormal de demandes par composant, avec le rayon
-        d'impact et le deploiement suspect.
+      description: Detects an abnormal spike of requests per component, with the blast
+        radius and the suspect deployment.
       inputs:
         scope:
-          title: Portee
+          title: Scope
           type: string
           required: false
-          description: Laisser vide pour tout le service desk
+          description: Leave empty for the whole service desk
     - key: shift-handoff
-      name: Releve d'equipe
+      name: Shift handoff
       function: handoff-fn
       actionVerb: GET
-      description: Genere le briefing de releve d'equipe (critiques, clients en
-        attente, clients tendus) en Markdown.
+      description: Generates the shift handoff briefing (critical requests, customers
+        waiting, tense customers) in Markdown.
       inputs:
         hours:
-          title: Heures
+          title: Hours
           type: integer
           required: false
-          description: Fenetre en heures (defaut 8)
+          description: Window in hours (default 8)
     - key: check-reply
-      name: Verifier une reponse
+      name: Check a reply
       function: guard-fn
       actionVerb: GET
-      description: Controle un brouillon de reponse avant envoi (promesses risquees,
-        responsabilite, ton, donnees personnelles).
+      description: Checks a draft reply before sending (risky promises, liability,
+        tone, personal data).
       inputs:
         draft:
-          title: Brouillon
+          title: Draft
           type: string
           required: true
-          description: Le texte de la reponse a verifier
+          description: The text of the reply to check
 
     - key: find-similar
-      name: Trouver des cas proches
+      name: Find similar cases
       function: find-similar-fn
       actionVerb: GET
-      description: Cherche les demandes et articles proches d'une question, dans
-        toutes les langues. L'agent fournit la question ET ses traductions
-        (francais, anglais, espagnol) ; le backend fusionne les resultats.
+      description: Searches the requests and articles close to a question, in every
+        language. The agent provides the question AND its translations
+        (French, English, Spanish); the backend merges the results.
       inputs:
         query:
           title: Question
           type: string
           required: true
-          description: La question ou le probleme, tel que formule
+          description: The question or problem, as phrased
         translations:
           title: Traductions
           type: string
           required: false
-          description: La meme question traduite en francais, anglais et espagnol (les
-            langues differentes de l'original), separees par le caractere |
+          description: The same question translated into French, English and Spanish (the
+            languages other than the original), separated by the | character
 
   # ------------------------------------------------------------------
-  # Evenements : chaque demande creee est synchronisee et enrichie
+  # Events: every request created is synchronised and enriched
   # ------------------------------------------------------------------
   trigger:
     - key: issue-created-trigger
@@ -159,7 +158,7 @@ modules:
       function: on-issue-commented
       events:
         - avi:jira:commented:issue
-    # La base de connaissances est synchronisee des l'installation (puis toutes les heures, voir scheduledTrigger).
+    # The knowledge base is synchronised at install time (then every hour, see scheduledTrigger).
     - key: knowledge-sync-trigger
       function: sync-knowledge
       events:
@@ -169,17 +168,17 @@ modules:
     - key: knowledge-sync
       function: sync-knowledge
       interval: hour
-    # Ancre le journal d'audit dans Forge storage (hors de notre base) et verifie que l'historique n'a pas ete reecrit.
+    # Anchors the audit log in Forge storage (outside our database) and checks that the history was not rewritten.
     - key: audit-anchor
       function: anchor-audit-fn
       interval: hour
-    # Pousse les syntheses Kairos dans le Teamwork Graph (retrouvables par Rovo Search).
+    # Pushes the Kairos summaries into the Teamwork Graph (findable by Rovo Search).
     - key: graph-sync
       function: graph-sync-fn
       interval: hour
 
   # ------------------------------------------------------------------
-  # Teamwork Graph : les syntheses de support deviennent des objets « document » du graphe d'equipe Atlassian.
+  # Teamwork Graph: the support summaries become "document" objects of the Atlassian team graph.
   # ------------------------------------------------------------------
   graph:connector:
     - key: kairos-insights
@@ -199,7 +198,7 @@ modules:
 
 
   # ------------------------------------------------------------------
-  # Console Kairos dans Jira (menu Apps) : incidents emergents, clients a risque, releve d'equipe, integrite.
+  # Kairos console in Jira (Apps menu): emerging incidents, customers at risk, shift handoff, integrity.
   # ------------------------------------------------------------------
   jira:globalPage:
     - key: kairos-console
@@ -209,7 +208,7 @@ modules:
       resolver:
         endpoint: kairos-endpoint
 
-  # Gadget de tableau de bord Jira : le radar du service desk en un coup d'oeil.
+  # Jira dashboard gadget: the service desk radar at a glance.
   jira:dashboardGadget:
     - key: kairos-gadget
       title: Kairos Support Radar
@@ -220,7 +219,7 @@ modules:
       resolver:
         endpoint: kairos-endpoint
 
-  # Sous le titre de chaque page Confluence : combien de demandes de support cette page a aide a resoudre.
+  # Under the title of every Confluence page: how many support requests this page helped resolve.
   confluence:contentBylineItem:
     - key: kairos-byline
       title: Kairos
@@ -232,7 +231,7 @@ modules:
         endpoint: kairos-endpoint
 
   # ------------------------------------------------------------------
-  # Panneau dans l'ecran de la demande (UI Kit -> invokeRemote -> FIT)
+  # Panel in the request screen (UI Kit -> invokeRemote -> FIT)
   # ------------------------------------------------------------------
   jira:issuePanel:
     - key: kairos-panel
@@ -279,7 +278,7 @@ modules:
 
 remotes:
   - key: kairos-backend
-    # A REMPLACER par l'URL publique HTTPS de votre backend (voir README, section Deploiement).
+    # REPLACE with the public HTTPS URL of your backend (see README, Deployment section).
     baseUrl: https://kairos-api-omega.vercel.app
     operations:
       - compute
@@ -311,7 +310,7 @@ permissions:
   external:
     fetch:
       backend:
-        # Les fonctions (actions Rovo, declencheurs) appellent le backend avec une cle d'API : l'egress doit etre declare.
+        # Declared egress to the Kairos backend (the panel and the console call it through the Forge remote).
         - address: kairos-api-omega.vercel.app
           inScopeEUD: false
 
