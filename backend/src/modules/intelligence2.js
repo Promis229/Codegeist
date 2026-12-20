@@ -297,7 +297,10 @@ export default async function intelligence2Routes(app) {
     const qLang = detectLang(question);
     const sameLang = sources.filter((x) => detectLang(x.text) === qLang);
     if (sameLang.length) sources = sameLang; // never mix the language versions of an article in one answer
-    const pool = sources.flatMap((src, si) => sentences(src.text).filter(isSentence).map((s) => ({ s, si })));
+    // The same sentence copied into several requests ("A fix is in progress.") is kept once, from the first source.
+    const seenSentence = new Set();
+    const pool = sources.flatMap((src, si) => sentences(src.text).filter(isSentence).map((s) => ({ s, si })))
+      .filter(({ s }) => { const k = s.toLowerCase().replace(/\W+/g, ' ').trim(); if (seenSentence.has(k)) return false; seenSentence.add(k); return true; });
     const sem = await semanticAnswer(req.auth.orgId, question, solved).catch(() => null);
     if (!pool.length && !sem?.picked.length) {
       const saved = await one(`INSERT INTO answer_provenance(org_id, ticket_id, question, answer, confidence, citations) VALUES ($1,$2,$3,'',0,'[]') RETURNING id`, [req.auth.orgId, ticketId ?? null, question]);

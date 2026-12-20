@@ -8,7 +8,8 @@ function Byline() {
   const ctx = useProductContext();
   const id = ctx?.extension?.content?.id;
   const r = useRemote(id ? `/forge/kb/usage?sourceId=${encodeURIComponent(id)}` : '/forge/kb/usage?sourceId=none');
-  if (r.loading) return <Spinner label={t('loading')} />;
+  // The page id arrives a moment after the first render: do not report "not synchronised" before it is known.
+  if (!id || r.loading) return <Spinner label={t('loading')} />;
   if (r.error) return <SectionMessage appearance="error" title={t('unavailable')}><Text>{r.error}</Text></SectionMessage>;
   const d = r.data;
   if (!d.tracked) return <Text>{t('notTracked')}</Text>;
