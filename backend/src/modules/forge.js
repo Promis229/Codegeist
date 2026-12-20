@@ -23,10 +23,10 @@ export default async function forgeRoutes(app) {
     const [kb, cands, rules] = await Promise.all([
       searchKb(req.auth.orgId, text, 3),
       // The request that opens the panel must never come back as its own duplicate.
-      many(`SELECT id, key, title, status, minhash FROM tickets WHERE org_id=$1 AND created_at > now() - interval '180 days' AND ($2::text IS NULL OR jira_issue_key IS DISTINCT FROM $2) LIMIT 1500`, [req.auth.orgId, b.issueKey ?? null]),
+      many(`SELECT id, key, jira_issue_key, title, status, minhash FROM tickets WHERE org_id=$1 AND created_at > now() - interval '180 days' AND ($2::text IS NULL OR jira_issue_key IS DISTINCT FROM $2) LIMIT 1500`, [req.auth.orgId, b.issueKey ?? null]),
       loadRules(req.auth.orgId),
     ]);
-    const dups = cands.map((c) => ({ key: c.key, title: c.title, status: c.status, score: Number((0.6 * minhashSimilarity(mh, c.minhash) + 0.4 * jaccard(tri, trigrams(c.title))).toFixed(3)) }))
+    const dups = cands.map((c) => ({ key: c.jira_issue_key ?? c.key, title: c.title, status: c.status, score: Number((0.6 * minhashSimilarity(mh, c.minhash) + 0.4 * jaccard(tri, trigrams(c.title))).toFixed(3)) }))
       // A request already resolved is worth showing earlier than an open one: it carries the answer.
       .filter((d) => d.score >= (d.status === 'resolved' || d.status === 'closed' ? 0.28 : 0.4)).sort((a, c) => c.score - a.score).slice(0, 3);
     // Close the loop with Confluence: the article proposed to the agent is recorded as "suggested" for this request,

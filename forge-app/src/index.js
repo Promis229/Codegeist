@@ -105,6 +105,7 @@ export async function onIssueCreated(event) {
   const key = event.issue?.key;
   if (!key) return;
   await syncKnowledgeSoon();
+  await anchorSoon();
   const issue = await loadIssue(key);
   const f = issue.fields;
   await kairos('/forge/issues', {
@@ -162,8 +163,14 @@ export async function onIssueCommented(event) {
  * the current anchor in Forge storage (at Atlassian, outside our database). A rewrite of the history, even with a
  * properly recomputed hash chain, is detected here. On a mismatch, the reference anchor is KEPT (evidence).
  */
+// Anchors taken before the organizations became per-site (version 4.2) belong to the old shared organization:
+// they are not a prefix of this site's log. They carry no `scope`, so they are retired once and replaced.
+const ANCHOR_SCOPE = 'site-org';
+
 export async function anchorAudit() {
-  const previous = await kvs.get('audit-anchor');
+  let previous = await kvs.get('audit-anchor');
+  const legacy = !!previous && previous.scope !== ANCHOR_SCOPE;
+  if (legacy) { previous = null; await kvs.delete('audit-alert'); }
   if (previous) {
     const r = await kairos('/forge/audit/attest', { method: 'POST', body: { count: previous.count, head: previous.head } });
     if (!r.consistent || !r.chainValid) {
@@ -173,7 +180,22 @@ export async function anchorAudit() {
     }
   }
   const current = await kairos('/forge/audit/anchor');
-  if (current.head) await kvs.set('audit-anchor', { count: current.count, head: current.head, at: current.at });
+  if (!current.head) return;
+  await kvs.set('audit-anchor', { scope: ANCHOR_SCOPE, count: current.count, head: current.head, at: current.at });
+  // A fresh anchor is consistent by construction: refresh the integrity status shown in Jira right away.
+  if (!previous) await kairos('/forge/audit/attest', { method: 'POST', body: { count: current.count, head: current.head } });
+}
+
+/** Runs the anchoring at most once every `minutes`, so the integrity status heals without waiting for the hourly trigger. */
+async function anchorSoon(minutes = 5) {
+  try {
+    const last = await kvs.get('anchor-at');
+    if (last && Date.now() - last < minutes * 60_000) return;
+    await kvs.set('anchor-at', Date.now());
+    await anchorAudit();
+  } catch (e) {
+    console.error('[kairos] audit anchor (on demand):', e?.message);
+  }
 }
 
 // ---------------------------------------------------------------- Teamwork Graph
