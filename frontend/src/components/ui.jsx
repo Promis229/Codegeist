@@ -23,10 +23,10 @@ export function CardHead({ title, hint, right }) {
 
 export function PageHead({ eyebrow, title, children }) {
   return (
-    <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
+    <div className="mb-6 flex flex-wrap items-end justify-between gap-4 border-b border-line pb-5">
       <div>
         {eyebrow && <p className="eyebrow rise">{eyebrow}</p>}
-        <h1 className="rise mt-1 font-serif text-[34px] leading-[1.1] tracking-tight sm:text-[42px]" style={{ '--i': 1, fontVariationSettings: '"opsz" 144, "SOFT" 40' }}>{title}</h1>
+        <h1 className="rise mt-1 font-serif text-[26px] font-semibold leading-[1.15] tracking-tight sm:text-[32px]" style={{ '--i': 1 }}>{title}</h1>
       </div>
       <div className="rise flex min-w-0 max-w-full items-center gap-2" style={{ '--i': 2 }}>{children}</div>
     </div>
@@ -38,11 +38,11 @@ export function Stat({ label, value, unit, hint, tone, i = 0 }) {
   return (
     <Card i={i} className="p-5">
       <p className="eyebrow">{label}</p>
-      <p className={cx('num mt-3 text-[44px] leading-none', color)}>
+      <p className={cx('num mt-2.5 text-[36px] leading-none', color)}>
         {value ?? <span className="text-faint">–</span>}
-        {unit && value != null && <span className="ml-1 text-[18px] text-muted">{unit}</span>}
+        {unit && value != null && <span className="ml-1 text-[16px] font-medium text-muted">{unit}</span>}
       </p>
-      {hint && <p className="mt-3 text-[13px] text-muted">{hint}</p>}
+      {hint && <p className="mt-2.5 text-[12.5px] leading-snug text-muted">{hint}</p>}
     </Card>
   );
 }
@@ -95,7 +95,7 @@ export function Skeleton({ className = 'h-24' }) {
 export function Empty({ icon = 'spark', title, children }) {
   return (
     <div className="flex flex-col items-center px-6 py-14 text-center">
-      <span className="mb-4 grid h-12 w-12 place-items-center rounded-2xl border border-line text-accent"><Icon name={icon} size={22} /></span>
+      <span className="mb-4 grid h-11 w-11 place-items-center rounded-xl bg-accent/10 text-accent"><Icon name={icon} size={20} /></span>
       <p className="font-semibold">{title}</p>
       {children && <p className="mt-1 max-w-sm text-[13px] text-muted">{children}</p>}
     </div>

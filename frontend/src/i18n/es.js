@@ -91,7 +91,8 @@ export default {
   'err.internal_error': 'Error interno del servidor.',
 
   'nav.main': 'Navegación principal', 'nav.menu': 'Menú', 'nav.org': 'Organización', 'nav.logout': 'Cerrar sesión',
-  'nav.today': 'Hoy', 'nav.tickets': 'Solicitudes', 'nav.copilot': 'Copiloto', 'nav.intel': 'Inteligencia', 'nav.kb': 'Conocimiento', 'nav.settings': 'Ajustes',
+  'nav.g.work': 'Soporte', 'nav.g.brain': 'Inteligencia', 'nav.g.space': 'Espacio de trabajo',
+  'nav.today': 'Hoy','nav.tickets': 'Solicitudes', 'nav.copilot': 'Copiloto', 'nav.intel': 'Inteligencia', 'nav.kb': 'Conocimiento', 'nav.settings': 'Ajustes',
 
   'auth.side.eyebrow': 'Kairos · copiloto de soporte',
   'auth.side.t1': 'Actuar en el', 'auth.side.t2': 'momento oportuno',

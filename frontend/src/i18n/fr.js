@@ -95,7 +95,8 @@ export default {
 
   // ---- navigation
   'nav.main': 'Navigation principale', 'nav.menu': 'Menu', 'nav.org': 'Organisation', 'nav.logout': 'Se déconnecter',
-  'nav.today': 'Aujourd’hui', 'nav.tickets': 'Demandes', 'nav.copilot': 'Copilote', 'nav.intel': 'Intelligence', 'nav.kb': 'Connaissances', 'nav.settings': 'Réglages',
+  'nav.g.work': 'Support', 'nav.g.brain': 'Intelligence', 'nav.g.space': 'Espace de travail',
+  'nav.today': 'Aujourd’hui','nav.tickets': 'Demandes', 'nav.copilot': 'Copilote', 'nav.intel': 'Intelligence', 'nav.kb': 'Connaissances', 'nav.settings': 'Réglages',
 
   // ---- authentification
   'auth.side.eyebrow': 'Kairos · copilote de support',

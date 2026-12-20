@@ -1,4 +1,4 @@
-import { Suspense } from 'react';
+import { Suspense, useEffect } from 'react';
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { useAuth } from './lib/auth.jsx';
 import { lazyPage } from './lib/lazy.js';
@@ -51,10 +51,17 @@ function Public({ children }) {
 
 export default function App() {
   const loc = useLocation();
+  const { status } = useAuth();
   useSpotlight();
+  // Connecté : charte « graphite » sobre, sans fond animé. Visiteur : aurore de la landing et de la connexion.
+  const inApp = status === 'in';
+  useEffect(() => {
+    document.documentElement.classList.toggle('app-mode', inApp);
+    return () => document.documentElement.classList.remove('app-mode');
+  }, [inApp]);
   return (
     <ErrorBoundary resetKey={loc.pathname}>
-    <Aura />
+    {!inApp && <Aura />}
     <Suspense fallback={<Splash />}>
     <Routes>
       <Route path="/welcome" element={<Public><Landing /></Public>} />

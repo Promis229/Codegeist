@@ -251,5 +251,90 @@ body {
   [data-reveal] { opacity: 1; transform: none; }
   .split-word { opacity: 1; transform: none; filter: none; }
 }
+/* ------------------------------------------------------------------
+   Application connectée : charte « graphite ». Surfaces pleines, bordures fines, un seul bleu cobalt, aucun halo animé.
+   La landing et les écrans de connexion gardent l'aurore ; dès qu'on est connecté, <html> reçoit la classe app-mode.
+   ------------------------------------------------------------------ */
+html.app-mode[data-theme="dark"], html.app-mode:not([data-theme]) {
+  --bg: #0b0e14;
+  --bg-2: #0f131b;
+  --surface: #131822;
+  --surface-2: #1a212d;
+  --surface-solid: #131822;
+  --line: rgb(255 255 255 / 0.075);
+  --line-strong: rgb(255 255 255 / 0.15);
+  --text: #e8ecf4;
+  --muted: #9ba5b8;
+  --faint: #6c7689;
+  --accent: #5b92ff;
+  --accent-2: #8ab8ff;
+  --accent-ink: #06122e;
+  --good: #3dd6a0;
+  --warn: #f2b84b;
+  --bad: #f27a86;
+  --shadow: 0 1px 2px rgb(0 0 0 / 0.35);
+}
+html.app-mode[data-theme="light"] {
+  --bg: #f4f6fa;
+  --bg-2: #ffffff;
+  --surface: #ffffff;
+  --surface-2: #eef1f7;
+  --surface-solid: #ffffff;
+  --line: rgb(15 23 42 / 0.09);
+  --line-strong: rgb(15 23 42 / 0.18);
+  --text: #0f172a;
+  --muted: #546079;
+  --faint: #7a859d;
+  --accent: #2456e6;
+  --accent-2: #3b82f6;
+  --accent-ink: #ffffff;
+  --good: #0d855a;
+  --warn: #8f5d00;
+  --bad: #c2273f;
+  --shadow: 0 1px 2px rgb(15 23 42 / 0.06), 0 1px 1px rgb(15 23 42 / 0.04);
+}
+html.app-mode body {
+  background:
+    radial-gradient(900px 380px at 12% -8%, color-mix(in srgb, var(--accent) 9%, transparent), transparent 70%),
+    var(--bg);
+  background-attachment: fixed;
+}
+html.app-mode .glass,
+html.app-mode[data-theme="dark"] .glass {
+  background: var(--surface);
+  backdrop-filter: none;
+  border-radius: 14px;
+  box-shadow: var(--shadow);
+}
+html.app-mode .btn { height: 38px; padding: 0 15px; border-radius: 10px; font-size: 13.5px; background: var(--surface-2); transition: background 0.2s, border-color 0.2s, opacity 0.2s; }
+html.app-mode .btn:hover { transform: none; background: color-mix(in srgb, var(--surface-2) 70%, var(--text) 6%); }
+html.app-mode .btn:active { transform: none; opacity: 0.85; }
+html.app-mode .btn-primary { background: var(--accent); box-shadow: none; }
+html.app-mode .btn-primary:hover { background: color-mix(in srgb, var(--accent) 88%, #fff); box-shadow: none; }
+html.app-mode .btn-primary::after { display: none; }
+html.app-mode .btn-ghost { background: transparent; }
+html.app-mode .btn-ghost:hover { background: var(--surface-2); }
+html.app-mode .input { height: 40px; border-radius: 10px; background: var(--bg-2); font-size: 14px; }
+html.app-mode[data-theme="light"] .input { background: #fff; }
+html.app-mode .input:focus { box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 24%, transparent); }
+html.app-mode .chip { height: 22px; font-size: 11.5px; background: var(--surface-2); }
+html.app-mode .eyebrow { font-size: 10.5px; letter-spacing: 0.12em; }
+html.app-mode .row-hover:hover { background: var(--surface-2); }
+html.app-mode .page-in { animation: page-in-flat 0.35s var(--ease-out) both; }
+@keyframes page-in-flat { from { opacity: 0; transform: translate3d(0, 6px, 0); } to { opacity: 1; transform: none; } }
+html.app-mode h1, html.app-mode h2, html.app-mode h3 { letter-spacing: -0.02em; }
+html.app-mode .num { font-weight: 600; letter-spacing: -0.035em; }
+html.app-mode .rise { animation-duration: 0.45s; animation-delay: calc(var(--i, 0) * 35ms); }
+html.app-mode .aura { display: none; }
+
+/* Barre latérale : panneau plein, séparé du contenu par un filet. */
+.side { background: var(--bg-2); border-right: 1px solid var(--line); }
+.side-link { position: relative; display: flex; align-items: center; gap: 12px; height: 38px; padding: 0 12px; border-radius: 9px; font-size: 13.5px; font-weight: 500; color: var(--muted); transition: background 0.15s, color 0.15s; }
+.side-link:hover { background: var(--surface-2); color: var(--text); }
+.side-link.is-active { background: color-mix(in srgb, var(--accent) 14%, transparent); color: var(--text); }
+.side-link.is-active::before { content: ""; position: absolute; left: -16px; top: 9px; bottom: 9px; width: 3px; border-radius: 0 3px 3px 0; background: var(--accent); }
+.side-link.is-active svg { color: var(--accent); }
+.side-label { padding: 0 12px; margin: 18px 0 6px; font-size: 10.5px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--faint); font-weight: 600; }
+
 ::-webkit-scrollbar { width: 10px; height: 10px; }
 ::-webkit-scrollbar-thumb { background: var(--line-strong); border-radius: 10px; border: 3px solid transparent; background-clip: content-box; }
