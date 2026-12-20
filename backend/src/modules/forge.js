@@ -17,12 +17,13 @@ export default async function forgeRoutes(app) {
 
   // Triage en lecture seule : utilise par l'action Rovo "triage-request" et le panneau JSM.
   app.post('/forge/triage', g, async (req) => {
-    const b = z.object({ summary: z.string().min(3).max(300), description: z.string().max(20000).default(''), component: z.string().max(60).optional(), priority: z.enum(['low', 'medium', 'high', 'critical']).optional() }).parse(req.body);
+    const b = z.object({ issueKey: z.string().max(30).optional(), summary: z.string().min(3).max(300), description: z.string().max(20000).default(''), component: z.string().max(60).optional(), priority: z.enum(['low', 'medium', 'high', 'critical']).optional() }).parse(req.body);
     const text = `${b.summary}\n${b.description}`;
     const mh = minhash(text), tri = trigrams(b.summary);
     const [kb, cands, rules] = await Promise.all([
       searchKb(req.auth.orgId, text, 3),
-      many(`SELECT id, key, title, status, minhash FROM tickets WHERE org_id=$1 AND created_at > now() - interval '180 days' LIMIT 1500`, [req.auth.orgId]),
+      // La demande qui ouvre le panneau ne doit jamais ressortir comme son propre doublon.
+      many(`SELECT id, key, title, status, minhash FROM tickets WHERE org_id=$1 AND created_at > now() - interval '180 days' AND ($2::text IS NULL OR jira_issue_key IS DISTINCT FROM $2) LIMIT 1500`, [req.auth.orgId, b.issueKey ?? null]),
       loadRules(req.auth.orgId),
     ]);
     const dups = cands.map((c) => ({ key: c.key, title: c.title, status: c.status, score: Number((0.6 * minhashSimilarity(mh, c.minhash) + 0.4 * jaccard(tri, trigrams(c.title))).toFixed(3)) }))

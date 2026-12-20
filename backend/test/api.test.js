@@ -433,6 +433,8 @@ describe('Integration Forge (FIT)', () => {
     const triage = await call('POST', '/forge/triage', { token: fake, body: { summary: 'Paiement impossible 502', description: 'caisse' } });
     assert.equal(triage.status, 200);
     assert.ok(triage.body.possibleDuplicates.length >= 1);
+    const self = await call('POST', '/forge/triage', { token: fake, body: { issueKey: 'SUP-1', summary: 'Paiement impossible 502', description: 'caisse' } });
+    assert.equal(self.body.possibleDuplicates.length, 0); // le panneau d'une demande ne la signale pas comme son propre doublon
     // Le statut Jira suit : termine = resolu, puis rouvert = ouvert ; une demande inconnue renvoie 404 (le declencheur l'ignore).
     const resolved = await call('POST', '/forge/status', { token: fake, body: { issueKey: 'SUP-1', status: 'resolved' } });
     assert.equal(resolved.status, 200);

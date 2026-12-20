@@ -226,4 +226,5 @@ export async function syncKnowledge() {
     .map((p) => ({ id: String(p.id), title: str(p.title, 200), body: htmlToText(p.body?.storage?.value).slice(0, 100000), url: p._links?.webui ? `${base}${p._links.webui}` : undefined, space: String(p.spaceId ?? '') }))
     .filter((p) => p.title && p.body.length > 40);
   if (pages.length) await kairos('/forge/kb/sync', { method: 'POST', body: { pages } });
+  console.log(`[kairos] knowledge sync: ${pages.length} Confluence page(s) sent`);
 }
