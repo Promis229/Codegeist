@@ -435,6 +435,16 @@ describe('Integration Forge (FIT)', () => {
     assert.ok(triage.body.possibleDuplicates.length >= 1);
     const self = await call('POST', '/forge/triage', { token: fake, body: { issueKey: 'SUP-1', summary: 'Paiement impossible 502', description: 'caisse' } });
     assert.equal(self.body.possibleDuplicates.length, 0); // a request's panel does not flag it as its own duplicate
+    // Confluence -> Jira -> Confluence loop: an article proposed on a request is counted on the article.
+    const synced = await call('POST', '/forge/kb/sync', { token: fake, body: { pages: [{ id: 'conf-1', title: 'Paiement impossible 502 a la caisse', body: 'Paiement impossible 502 caisse : verifier la passerelle de paiement, relancer le service et informer le client. Erreur a la caisse.' }] } });
+    assert.equal(synced.body.upserted, 1);
+    await call('POST', '/forge/triage', { token: fake, body: { issueKey: 'SUP-1', summary: 'Paiement impossible 502', description: 'Erreur a la caisse' } });
+    await call('POST', '/forge/status', { token: fake, body: { issueKey: 'SUP-1', status: 'resolved' } });
+    const usage = await call('GET', '/forge/kb/usage?sourceId=conf-1', { token: fake });
+    assert.equal(usage.body.tracked, true);
+    assert.equal(usage.body.linkedTickets, 1, 'the proposed article is linked to the request');
+    assert.equal(usage.body.resolvedWith, 1, 'and counted as resolved once the request is');
+    await call('POST', '/forge/status', { token: fake, body: { issueKey: 'SUP-1', status: 'open' } });
     // The Jira status follows: done = resolved, then reopened = open; an unknown request returns 404 (the trigger ignores it).
     const resolved = await call('POST', '/forge/status', { token: fake, body: { issueKey: 'SUP-1', status: 'resolved' } });
     assert.equal(resolved.status, 200);

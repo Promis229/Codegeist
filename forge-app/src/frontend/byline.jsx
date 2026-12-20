@@ -14,7 +14,8 @@ function Byline() {
   if (!d.tracked) return <Text>{t('notTracked')}</Text>;
   return (
     <Stack space="space.100">
-      <Text>{t('bylineUsed')} {d.usedInTickets} {t('bylineTickets')} ({d.usedLast30Days} {t('last30')})</Text>
+      <Text>{t('bylineSuggested')} {d.linkedTickets ?? 0} {t('bylineTickets')} ({d.resolvedWith ?? 0} {t('bylineResolved')})</Text>
+      {d.usedInTickets > 0 && <Text>{t('bylineUsed')} {d.usedInTickets} {t('bylineTickets')} ({d.usedLast30Days} {t('last30')})</Text>}
       {d.helpfulRate !== null && <Lozenge appearance={d.helpfulRate >= 0.6 ? 'success' : 'removed'}>{pct(d.helpfulRate)} {t('helpful')}</Lozenge>}
       {d.verifiedDaysAgo !== null && <Text>{t('verified')} : {d.verifiedDaysAgo} {t('daysAgo')}</Text>}
       {d.needsReview ? <SectionMessage appearance="warning"><Text>{t('needsReview')}</Text></SectionMessage> : <Text>{t('healthy')}</Text>}

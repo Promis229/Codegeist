@@ -29,6 +29,12 @@ export default async function forgeRoutes(app) {
     const dups = cands.map((c) => ({ key: c.key, title: c.title, status: c.status, score: Number((0.6 * minhashSimilarity(mh, c.minhash) + 0.4 * jaccard(tri, trigrams(c.title))).toFixed(3)) }))
       // A request already resolved is worth showing earlier than an open one: it carries the answer.
       .filter((d) => d.score >= (d.status === 'resolved' || d.status === 'closed' ? 0.28 : 0.4)).sort((a, c) => c.score - a.score).slice(0, 3);
+    // Close the loop with Confluence: the article proposed to the agent is recorded as "suggested" for this request,
+    // so the page's byline can tell how many requests it served and how many were then resolved.
+    if (b.issueKey && kb[0] && kb[0].score >= 0.5) {
+      const tk = await one('SELECT id FROM tickets WHERE org_id=$1 AND jira_issue_key=$2', [req.auth.orgId, b.issueKey]);
+      if (tk) await query(`INSERT INTO ticket_kb_links(ticket_id, article_id, relation, score) VALUES ($1,$2,'suggested',$3) ON CONFLICT DO NOTHING`, [tk.id, kb[0].id, kb[0].score]);
+    }
     const { patch, fired } = runRules(rules, { title: b.summary, body: b.description, priority: b.priority ?? 'medium', status: 'open', component: b.component ?? null, tags: [], sentiment: sentiment(text), frustration: frustration(text), at: new Date() });
     return {
       sentiment: sentiment(text), frustration: frustration(text), suggestedPriority: patch.priority ?? b.priority ?? 'medium', suggestedTags: patch.tags ?? [], suggestedRoute: patch.assign ?? 'least_loaded',
@@ -98,14 +104,16 @@ export default async function forgeRoutes(app) {
     const u = await one(
       `SELECT count(DISTINCT l.ticket_id) FILTER (WHERE l.relation IN ('cited','used'))::int AS used,
               count(DISTINCT l.ticket_id) FILTER (WHERE l.relation='suggested')::int AS suggested,
-              count(DISTINCT l.ticket_id) FILTER (WHERE l.relation IN ('cited','used') AND t.created_at > now() - interval '30 days')::int AS used30
+              count(DISTINCT l.ticket_id) FILTER (WHERE l.relation IN ('cited','used') AND t.created_at > now() - interval '30 days')::int AS used30,
+              count(DISTINCT l.ticket_id)::int AS linked,
+              count(DISTINCT l.ticket_id) FILTER (WHERE t.status IN ('resolved','closed'))::int AS resolved_with
          FROM ticket_kb_links l JOIN tickets t ON t.id = l.ticket_id WHERE l.article_id=$1 AND t.org_id=$2`,
       [a.id, req.auth.orgId],
     );
     const votes = a.helpful + a.unhelpful;
     const verifiedDays = a.last_verified_at ? Math.floor((Date.now() - new Date(a.last_verified_at)) / 86_400_000) : null;
     return {
-      tracked: true, usedInTickets: u.used, suggestedInTickets: u.suggested, usedLast30Days: u.used30,
+      tracked: true, usedInTickets: u.used, suggestedInTickets: u.suggested, usedLast30Days: u.used30, linkedTickets: u.linked, resolvedWith: u.resolved_with,
       helpfulRate: votes >= 3 ? Number((a.helpful / votes).toFixed(2)) : null, votes, verifiedDaysAgo: verifiedDays,
       // A heavily used but unhelpful page, or one not verified for a long time: to review first.
       needsReview: (votes >= 3 && a.helpful / votes < 0.5) || (u.used30 >= 3 && (verifiedDays ?? 999) > 90),
