@@ -279,7 +279,7 @@ modules:
 remotes:
   - key: kairos-backend
     # REPLACE with the public HTTPS URL of your backend (see README, Deployment section).
-    baseUrl: https://kairos-api-omega.vercel.app
+    baseUrl: https://kairos-api-fawn.vercel.app
     operations:
       - compute
       - storage
@@ -311,7 +311,7 @@ permissions:
     fetch:
       backend:
         # Declared egress to the Kairos backend (the panel and the console call it through the Forge remote).
-        - address: kairos-api-omega.vercel.app
+        - address: kairos-api-fawn.vercel.app
           inScopeEUD: false
 
 app:

@@ -98,7 +98,7 @@ export const Clip: React.FC<{ src: string; start?: number; rate?: number; style?
 );
 
 /** Browser window (glass chrome) around any 16:10 content. */
-export const Browser: React.FC<{ width: number; children: React.ReactNode; url?: string; style?: React.CSSProperties }> = ({ width, children, url = "kairos-web-pi-lilac.vercel.app", style }) => {
+export const Browser: React.FC<{ width: number; children: React.ReactNode; url?: string; style?: React.CSSProperties }> = ({ width, children, url = "kairos-web-psi.vercel.app", style }) => {
   const h = Math.round(width * 0.625);
   return (
     <div style={{ width, ...glass(26, 0.06, true), padding: 0, overflow: "hidden", ...style }}>

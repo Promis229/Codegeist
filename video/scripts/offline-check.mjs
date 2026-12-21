@@ -1,7 +1,7 @@
 // Checks that the installed PWA still opens without a network (cached app shell, or the offline page).
 import { chromium } from 'playwright-core';
 
-const BASE = process.env.APP_URL ?? 'https://kairos-web-pi-lilac.vercel.app';
+const BASE = process.env.APP_URL ?? 'https://kairos-web-psi.vercel.app';
 const browser = await chromium.launch({ executablePath: process.env.CHROME, args: ['--no-sandbox'] });
 const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
 const page = await ctx.newPage();

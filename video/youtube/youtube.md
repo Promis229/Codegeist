@@ -16,7 +16,7 @@ Support agents don't lack knowledge. They lack the right moment. Kairos is a sup
 Built for the Atlassian Codegeist 2026 hackathon. Every answer is made only of sentences that already exist in your Confluence articles and past resolutions, each one cited, with a confidence score. Below 40 percent confidence, Kairos says so and hands over to a human. No paid API, no LLM.
 
 TRY IT
-Live app: https://kairos-web-pi-lilac.vercel.app (use "Open the instant demo", no password needed)
+Live app: https://kairos-web-psi.vercel.app (use "Open the instant demo", no password needed)
 Source code: https://github.com/Promis229/Codegeist
 
 WHAT YOU WILL SEE

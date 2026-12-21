@@ -204,7 +204,7 @@ async function anchorSoon(minutes = 5) {
  * of the Atlassian team graph, hence findable by Rovo Search and Chat. No named customer data: request keys,
  * titles already masked by the PII shield, counters. Permissions: the whole Atlassian workspace (internal data).
  */
-const WEB_URL = 'https://kairos-web-pi-lilac.vercel.app';
+const WEB_URL = 'https://kairos-web-psi.vercel.app';
 
 /** Called by Atlassian when an administrator creates, changes or deletes the connection. We keep the connection ids. */
 export async function onConnectionChange(request) {

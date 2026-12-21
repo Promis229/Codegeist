@@ -12,7 +12,7 @@ Everything needed to list **Kairos** on the Atlassian Marketplace once the Forge
 | Security | Signed requests (FIT), scoped API keys, hash-chained audit log, SSRF-protected webhooks, per-organization isolation verified by tests |
 | Egress | One declared remote: the Kairos API (see `forge-app/manifest.yml`) |
 | Support | GitHub issues of the repository |
-| Demo | https://kairos-web-pi-lilac.vercel.app (button "Try the demo") |
+| Demo | https://kairos-web-psi.vercel.app (button "Try the demo") |
 
 Steps: `forge register` → `forge deploy -e production` → `forge install` → submit through the Marketplace partner portal (requires an Atlassian partner account).
 

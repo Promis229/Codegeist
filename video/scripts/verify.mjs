@@ -1,7 +1,7 @@
 // End-to-end smoke test of the PRODUCTION site: every page x 3 languages x desktop/phone, PWA, console errors, horizontal overflow.
 import { chromium } from 'playwright-core';
 
-const BASE = process.env.APP_URL ?? 'https://kairos-web-pi-lilac.vercel.app';
+const BASE = process.env.APP_URL ?? 'https://kairos-web-psi.vercel.app';
 const browser = await chromium.launch({ executablePath: process.env.CHROME, args: ['--no-sandbox'] });
 const ROUTES = ['/', '/tickets', '/copilot', '/intelligence', '/knowledge', '/messages', '/customers', '/team', '/automation', '/integrations', '/settings'];
 const KEY_TEXT = { fr: /Aujourd|Demandes|Messages|Clients/i, en: /Today|Requests|Messages|Customers/i, es: /Hoy|Solicitudes|Mensajes|Clientes/i };

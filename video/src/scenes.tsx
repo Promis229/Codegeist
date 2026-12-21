@@ -503,7 +503,7 @@ export const Outro: React.FC = () => {
         <div style={{ ...blurIn(f, 10, 18, 40), fontFamily: serif, fontSize: 210, fontWeight: 500, letterSpacing: "-0.03em", lineHeight: 1 }}>Kairos</div>
         <div style={{ ...blurIn(f, cue("outro", "right") - 8, 18, 30), fontFamily: serif, fontSize: 56, color: C.amberHi, fontStyle: "italic" }}>The right answer, at the right moment.</div>
         <div style={{ display: "flex", gap: 18, marginTop: 30 }}>
-          <Chip at={60} label="kairos-web-pi-lilac.vercel.app" />
+          <Chip at={60} label="kairos-web-psi.vercel.app" />
           <Chip at={72} label="Atlassian Codegeist 2026" accent={C.coral} />
         </div>
       </div>
