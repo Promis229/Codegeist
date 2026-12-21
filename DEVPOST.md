@@ -6,7 +6,7 @@ The Greeks had two words for time. *Chronos* is the clock. *Kairos* is the oppor
 
 ## What it does
 
-Kairos is a support copilot for **Jira Service Management and Confluence**, in French, English and Spanish.
+Kairos is a complete support platform built on Atlassian Forge, in French, English and Spanish. It brings sourced answers, SLA and incident forecasts and 48 analyses into **Jira, Confluence, Rovo, the Atlassian MCP server and the Teamwork Graph**, and into a full web workspace that installs as a PWA: dashboard, request queue, copilot, team chat, customers, automation, webhooks and an audit log.
 
 - **Sourced answers.** The copilot builds an answer only from sentences that already exist in your articles and past resolutions. Each sentence is cited, with a confidence ring. Under 40% confidence it says it does not know and hands over to a human.
 - **Before it breaks.** An SLA breach forecast flags the tickets that will miss their deadline before they do, and an emerging-incident detector spots an abnormal spike of requests on one component.
@@ -60,7 +60,7 @@ No data is sent to a paid LLM, and personal data is masked before anything leave
 - Evaluating a model honestly (baselines, a gate, monitoring against what agents finally decide) matters more than the model itself.
 - Forge and Rovo make it possible to bring the same logic into Jira without moving the customer's data.
 
-## What's next for Kairos: the support copilot for Jira Service Management
+## What's next for Kairos
 
 - Publish it on the **Atlassian Marketplace** and let teams connect their own Jira and Confluence sites in a few clicks.
 - Learn from agent feedback on every suggestion, and expose it as a quality trend.
