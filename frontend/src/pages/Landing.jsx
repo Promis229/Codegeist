@@ -113,7 +113,7 @@ function Jira() {
 
 // ------------------------------------------------------------------ Captures réelles : visionneuse inclinable à onglets
 function Shots() {
-  const { t } = useT();
+  const { t, lang } = useT();
   const shots = [['dashboard', 1], ['requests', 2], ['copilot', 3]];
   const [cur, setCur] = useState(0);
   const frame = useRef(null);
@@ -142,7 +142,7 @@ function Shots() {
             <div className="bar" aria-hidden="true"><i /><i /><i /></div>
             <div className="screen">
               {shots.map(([file, n], i) => (
-                <img key={file} src={`/shots/${file}-en.jpg`} alt={t(`lp.x.shots.${n}.t`)} width="1366" height="577" loading="lazy" style={{ opacity: cur === i ? 1 : 0, transform: cur === i ? 'none' : 'scale(1.05)' }} aria-hidden={cur !== i} />
+                <img key={file} src={`/shots/${file}-${['fr', 'en', 'es'].includes(lang) ? lang : 'en'}.jpg`} alt={t(`lp.x.shots.${n}.t`)} width="1366" height="577" loading="lazy" style={{ opacity: cur === i ? 1 : 0, transform: cur === i ? 'none' : 'scale(1.05)' }} aria-hidden={cur !== i} />
               ))}
             </div>
           </div>
