@@ -1,0 +1,16 @@
+{
+  "recording": "atl/recording.mp4",
+  "scenes": {
+    "hook": { "type": "card", "eyebrow": "Codegeist 2026", "title": "Support agents do not lack knowledge. They lack the right moment." },
+    "intro": { "type": "live", "from": 0, "eyebrow": "One Forge app", "title": "Jira and Confluence, connected" },
+    "confluence": { "type": "live", "from": 0, "eyebrow": "Confluence", "title": "Your help articles are the knowledge base" },
+    "panel": { "type": "live", "from": 0, "eyebrow": "Jira issue panel", "title": "Kairos Copilot, on every work item" },
+    "byline": { "type": "live", "from": 0, "eyebrow": "Confluence byline", "title": "Which articles actually work" },
+    "console": { "type": "live", "from": 0, "eyebrow": "Jira console", "title": "Shift handoff, incidents, customers at risk" },
+    "gadget": { "type": "live", "from": 0, "eyebrow": "Dashboard gadget", "title": "Kairos Support Radar" },
+    "agent": { "type": "card", "eyebrow": "Rovo, MCP and Teamwork Graph", "title": "The same logic, for every agent" },
+    "trust": { "type": "live", "from": 0, "eyebrow": "Trust by design", "title": "Isolated per site, tamper-evident audit" },
+    "web": { "type": "stills", "eyebrow": "The web workspace", "title": "A calm new design, 48 analyses, no paid LLM", "shots": ["atl/web-dashboard.jpg", "atl/web-copilot.jpg", "atl/web-intelligence.jpg"] },
+    "outro": { "type": "card", "eyebrow": "Kairos", "title": "The right answer, at the right moment." }
+  }
+}

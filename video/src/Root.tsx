@@ -3,6 +3,8 @@ import { AbsoluteFill, Audio, Composition, Sequence, cancelRender, continueRende
 import { Backdrop } from "./lib";
 import { SCENE_COMPONENTS } from "./scenes";
 import { FPS, H, SCENES, TOTAL, W } from "./theme";
+import { KairosAtlassian } from "./atl/Video";
+import { TOTAL as ATL_TOTAL } from "./atl/theme";
 
 // Fonts are bundled locally (no network at render time).
 const useFonts = () => {
@@ -35,5 +37,8 @@ const Kairos: React.FC = () => {
 };
 
 export const RemotionRoot: React.FC = () => (
-  <Composition id="Kairos" component={Kairos} durationInFrames={TOTAL} fps={FPS} width={W} height={H} />
+  <>
+    <Composition id="Kairos" component={Kairos} durationInFrames={TOTAL} fps={FPS} width={W} height={H} />
+    <Composition id="KairosAtlassian" component={KairosAtlassian} durationInFrames={ATL_TOTAL} fps={FPS} width={W} height={H} />
+  </>
 );
