@@ -7,7 +7,7 @@ import { badRequest, conflict, forbidden, notFound } from '../lib/errors.js';
 import { sendMail } from '../lib/mailer.js';
 import { env } from '../config/env.js';
 import { loc, reqLang } from '../lib/lang.js';
-import { BM25, detectLang, excerpt } from '../lib/text.js';
+import { BM25, detectLang, excerpt, tokenize } from '../lib/text.js';
 
 const uuid = z.string().uuid();
 
@@ -17,7 +17,11 @@ export async function searchKb(orgId, text, limit = 5) {
   const byId = new Map(arts.map((a) => [a.id, a]));
   const hits = idx.search(text, limit);
   const top = hits[0]?.score || 1;
-  return hits.map((h) => ({ ...byId.get(h.id), score: Number((h.score / top).toFixed(3)), rawScore: h.score, matched: h.matched }));
+  // `score` is relative to the best hit (the best article is always 1). `coverage` is absolute: the share of the question's
+  // (idf-weighted) terms the article actually contains, so callers can tell "best of a bad lot" from a real match.
+  const qTokens = [...new Set(tokenize(text))];
+  const wAll = qTokens.reduce((s, t) => s + idx.idf(t), 0) || 1;
+  return hits.map((h) => ({ ...byId.get(h.id), score: Number((h.score / top).toFixed(3)), rawScore: h.score, matched: h.matched, coverage: Number((h.matched.reduce((s, t) => s + idx.idf(t), 0) / wAll).toFixed(3)) }));
 }
 
 export default async function coreRoutes(app) {

@@ -20,12 +20,15 @@ export default async function forgeRoutes(app) {
     const b = z.object({ issueKey: z.string().max(30).optional(), summary: z.string().min(3).max(300), description: z.string().max(20000).default(''), component: z.string().max(60).optional(), priority: z.enum(['low', 'medium', 'high', 'critical']).optional() }).parse(req.body);
     const text = `${b.summary}\n${b.description}`;
     const mh = minhash(text), tri = trigrams(b.summary);
-    const [kb, cands, rules] = await Promise.all([
+    const [kbAll, cands, rules] = await Promise.all([
       searchKb(req.auth.orgId, text, 3),
       // The request that opens the panel must never come back as its own duplicate.
       many(`SELECT id, key, jira_issue_key, title, status, minhash FROM tickets WHERE org_id=$1 AND created_at > now() - interval '180 days' AND ($2::text IS NULL OR jira_issue_key IS DISTINCT FROM $2) LIMIT 1500`, [req.auth.orgId, b.issueKey ?? null]),
       loadRules(req.auth.orgId),
     ]);
+    // The best article is always scored 1 relative to the others: only offer it when it really covers the request
+    // (absolute idf-weighted term coverage), otherwise the panel reports a documentation gap instead of a false match.
+    const kb = kbAll.filter((a) => a.coverage >= 0.15);
     const dups = cands.map((c) => ({ key: c.jira_issue_key ?? c.key, title: c.title, status: c.status, score: Number((0.6 * minhashSimilarity(mh, c.minhash) + 0.4 * jaccard(tri, trigrams(c.title))).toFixed(3)) }))
       // A request already resolved is worth showing earlier than an open one: it carries the answer.
       .filter((d) => d.score >= (d.status === 'resolved' || d.status === 'closed' ? 0.28 : 0.4)).sort((a, c) => c.score - a.score).slice(0, 3);
