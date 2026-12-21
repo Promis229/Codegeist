@@ -15,7 +15,7 @@ Kairos is a support copilot for **Jira Service Management and Confluence**, in F
 - **A real workspace.** Team chat with channels, direct messages and replies, customers, team skills, automation rules, signed webhooks, an audit log, and instant typo-tolerant search.
 - **Inside Atlassian.** One Forge app, installed on Jira and Confluence:
   - a **Rovo agent** with 7 actions, and the same 7 tools exposed through an **Atlassian MCP server**;
-  - the **Kairos Copilot panel** on every Jira issue: frustration, suggested priority, similar requests already resolved, and the Confluence articles that answer it, in the user's Atlassian language (en, fr, es);
+  - the **Kairos Copilot panel** on every Jira issue: frustration, suggested priority, similar requests already resolved, and the Confluence articles that answer it, or a documentation-gap notice when no article fits instead of a false match, in the user's Atlassian language (en, fr, es);
   - a **Kairos console** (Jira global page): emerging incidents, customers at risk, shift handoff, per-component insights and the integrity of the audit log;
   - a **Kairos Support Radar** dashboard gadget, and a **Confluence byline** that tells how many requests each article helped resolve;
   - Jira triggers (created, updated, commented) and a Confluence sync that keep the knowledge base current;
@@ -35,6 +35,7 @@ No data is sent to a paid LLM, and personal data is masked before anything leave
 - **Kairos Brain:** an open-source multilingual embedding plus lightweight models learned from the team's own requests (priority, component, resolution time, reopening risk). It runs as a separate FastAPI service on Modal, behind a circuit breaker, so nothing breaks without it.
 - **Frontend:** React and Tailwind, an installable PWA with an offline fallback. A calm graphite workspace with a single cobalt accent (light and dark themes), and an interactive landing page built around a WebGL liquid-aurora background.
 - **Forge:** a Rovo agent, an MCP server module, Jira triggers, an issue panel, a global page, a dashboard gadget, a Confluence byline and a Teamwork Graph connector. Every function calls the backend through `invokeRemote`, which attaches the signed Forge Invocation Token that the backend verifies against Atlassian's JWKS.
+- **Launch video:** built in code with Remotion, from clips recorded live on a Jira and Confluence site and on the web workspace, with a synthesized English voice-over.
 - **Delivery:** Vercel for the frontend and the API, Neon for PostgreSQL, Modal for the AI service. 201 integration tests on a real database, plus 23 for the model service.
 
 ## Challenges we ran into
