@@ -448,7 +448,7 @@ export default {
   // ---- Messaging: replies and attachments; profile photo
   'lp.x.shots.eyebrow': 'The app', 'lp.x.shots.title': 'See it at work.', 'lp.x.shots.sub': 'Real screenshots of the app, taken on the demo organisation.',
   'lp.x.shots.1.t': 'The dashboard', 'lp.x.shots.1.p': 'Open requests, first response, on-time rate and 30-day volume at a glance.',
-  'lp.x.shots.2.t': 'Team messaging', 'lp.x.shots.2.p': 'Channels, direct messages, quoted replies and clickable request references.',
+  'lp.x.shots.2.t': 'The request queue', 'lp.x.shots.2.p': 'Filter, sort, assign and export every request, with priority and SLA at a glance.',
   'lp.x.shots.3.t': 'The copilot', 'lp.x.shots.3.p': 'Answers built from your own articles, with their sources.',
   'ms.copy': 'Copy text', 'ms.copied': 'Text copied', 'ms.reply': 'Reply', 'ms.replyingTo': 'Replying to {name}', 'ms.jumpTo': 'Go to the quoted message', 'ms.notLoaded': 'The quoted message is older: load earlier messages to see it.',
   'ms.attach': 'Attach a file', 'ms.attachment': 'Attachment', 'ms.dropHere': 'Drop your files to attach them',

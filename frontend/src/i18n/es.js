@@ -448,7 +448,7 @@ export default {
   // ---- Mensajería: respuestas y archivos adjuntos; foto de perfil
   'lp.x.shots.eyebrow': 'La aplicación', 'lp.x.shots.title': 'Míralo en acción.', 'lp.x.shots.sub': 'Capturas reales de la aplicación, tomadas en la organización de demostración.',
   'lp.x.shots.1.t': 'El panel de control', 'lp.x.shots.1.p': 'Solicitudes abiertas, primera respuesta, cumplimiento de los plazos y volumen de 30 días de un vistazo.',
-  'lp.x.shots.2.t': 'La mensajería del equipo', 'lp.x.shots.2.p': 'Canales, mensajes directos, respuestas citadas y referencias de solicitudes con enlace.',
+  'lp.x.shots.2.t': 'La cola de solicitudes', 'lp.x.shots.2.p': 'Filtra, ordena, asigna y exporta cada solicitud, con prioridad y SLA de un vistazo.',
   'lp.x.shots.3.t': 'El copiloto', 'lp.x.shots.3.p': 'Respuestas construidas a partir de tus propios artículos, con sus fuentes.',
   'ms.copy': 'Copiar el texto', 'ms.copied': 'Texto copiado', 'ms.reply': 'Responder', 'ms.replyingTo': 'Respondiendo a {name}', 'ms.jumpTo': 'Ir al mensaje citado', 'ms.notLoaded': 'El mensaje citado es más antiguo: carga los mensajes anteriores para verlo.',
   'ms.attach': 'Adjuntar un archivo', 'ms.attachment': 'Archivo adjunto', 'ms.dropHere': 'Suelta tus archivos para adjuntarlos',

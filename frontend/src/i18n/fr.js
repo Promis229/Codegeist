@@ -462,7 +462,7 @@ export default {
   // ---- Messagerie : réponses et pièces jointes ; photo de profil
   'lp.x.shots.eyebrow': 'L’application', 'lp.x.shots.title': 'Voyez-la travailler.', 'lp.x.shots.sub': 'Captures réelles de l’application, prises sur l’organisation de démonstration.',
   'lp.x.shots.1.t': 'Le tableau de bord', 'lp.x.shots.1.p': 'Demandes ouvertes, première réponse, respect des délais promis et volume sur 30 jours, d’un coup d’œil.',
-  'lp.x.shots.2.t': 'La messagerie d’équipe', 'lp.x.shots.2.p': 'Salons, messages directs, réponses citées et références de demandes cliquables.',
+  'lp.x.shots.2.t': 'La file de demandes', 'lp.x.shots.2.p': 'Filtrez, triez, assignez et exportez chaque demande, avec priorité et SLA en un coup d’œil.',
   'lp.x.shots.3.t': 'Le copilote', 'lp.x.shots.3.p': 'Des réponses construites à partir de vos propres articles, avec leurs sources.',
   'ms.copy': 'Copier le texte', 'ms.copied': 'Texte copié', 'ms.reply': 'Répondre', 'ms.replyingTo': 'Réponse à {name}', 'ms.jumpTo': 'Aller au message cité', 'ms.notLoaded': 'Le message cité est plus ancien : chargez les messages précédents pour le voir.',
   'ms.attach': 'Joindre un fichier', 'ms.attachment': 'Pièce jointe', 'ms.dropHere': 'Déposez vos fichiers pour les joindre',
