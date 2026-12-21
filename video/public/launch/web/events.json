@@ -1,131 +1,118 @@
 [
   {
-    "clip": "landing",
-    "events": [
-      {
-        "type": "click",
-        "at": 15.606400000000372,
-        "x": 1082.8828125,
-        "y": 42
-      },
-      {
-        "type": "click",
-        "at": 28.701300000000742,
-        "x": 1119.8828125,
-        "y": 42
-      },
-      {
-        "type": "click",
-        "at": 41.978,
-        "x": 1145.3828125,
-        "y": 42
-      }
-    ],
-    "startedAt": 1797873040322
-  },
-  {
-    "clip": "dashboard",
-    "events": [],
-    "startedAt": 1797873149998
-  },
-  {
-    "clip": "requests",
-    "events": [],
-    "startedAt": 1797873186092
-  },
-  {
     "clip": "copilot",
     "events": [
       {
         "type": "click",
-        "at": 12.429499999999999,
-        "x": 53.828125,
-        "y": 994.71875
+        "at": 5.585,
+        "x": 612.5,
+        "y": 302.734375
+      },
+      {
+        "type": "click",
+        "at": 34.13579999999702,
+        "x": 889.5,
+        "y": 302.734375
       }
     ],
-    "startedAt": 1797873227278
+    "startedAt": 1797881152214
+  },
+  {
+    "clip": "landing",
+    "events": [],
+    "startedAt": 1797885976661
+  },
+  {
+    "clip": "dashboard",
+    "events": [],
+    "startedAt": 1797886003860
+  },
+  {
+    "clip": "requests",
+    "events": [],
+    "startedAt": 1797886022279
   },
   {
     "clip": "intelligence",
     "events": [
       {
         "type": "click",
-        "at": 18.357,
+        "at": 11.03560000000149,
         "x": 1342,
         "y": 136.0625
       },
       {
         "type": "click",
-        "at": 27.10890000000037,
+        "at": 18.0495,
         "x": 1421.5,
         "y": 136.0625
       },
       {
         "type": "click",
-        "at": 32.403400000000374,
+        "at": 23.70839999999851,
         "x": 1491,
         "y": 136.0625
       },
       {
         "type": "click",
-        "at": 37.6865,
+        "at": 28.146300000000743,
         "x": 1566,
         "y": 136.0625
       },
       {
         "type": "click",
-        "at": 43.725,
+        "at": 34.205000000000005,
         "x": 1652,
         "y": 136.0625
       }
     ],
-    "startedAt": 1797873272904
+    "startedAt": 1797886043068
   },
   {
     "clip": "knowledge",
     "events": [],
-    "startedAt": 1797873351725
+    "startedAt": 1797886104166
   },
   {
     "clip": "team",
     "events": [],
-    "startedAt": 1797873368419
+    "startedAt": 1797886119824
   },
   {
     "clip": "customers",
     "events": [],
-    "startedAt": 1797873387740
+    "startedAt": 1797886134003
   },
   {
     "clip": "automation",
     "events": [],
-    "startedAt": 1797873406354
+    "startedAt": 1797886151938
   },
   {
     "clip": "integrations",
     "events": [],
-    "startedAt": 1797873421711
+    "startedAt": 1797886168025
   },
   {
     "clip": "settings",
     "events": [],
-    "startedAt": 1797873435034
+    "startedAt": 1797886183773
   },
   {
     "clip": "mobile",
     "events": [],
-    "startedAt": 1797873450951
+    "startedAt": 1797886202264
   },
   {
     "clip": "theme",
     "events": [
       {
         "type": "click",
-        "at": 7.461400000000373,
+        "at": 9.879400000002235,
         "x": 167,
         "y": 1043.859375
       }
     ],
-    "startedAt": 1797873458366
+    "startedAt": 1797886212454
   }
 ]

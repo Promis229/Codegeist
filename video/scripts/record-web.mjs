@@ -17,7 +17,7 @@ if (process.env.SEED_DEMO !== 'true' || process.env.DEMO_LOGIN !== 'true') {
 }
 
 const clips = [
-  { id: 'landing', path: '/welcome', mobile: false, scroll: 900, lang: true, anon: true },
+  { id: 'landing', path: '/welcome', mobile: false, scroll: 900, lang: false, anon: true },
   { id: 'dashboard', path: '/', mobile: false, scroll: 500 },
   { id: 'requests', path: '/tickets', mobile: false, scroll: 420 },
   { id: 'copilot', path: '/copilot', mobile: false, question: 'My customer cannot log in to the account', scroll: 450 },
@@ -176,13 +176,17 @@ for (const clip of selected) {
   await glideMouse(page, 220, 180);
   if (clip.question && !(await page.locator('textarea').count())) {
     // Demo sessions offer ready-made questions (chips) instead of a free text box: click the first one.
-    const chip = page.locator('[role="group"] button').first();
-    await chip.waitFor({ state: 'visible', timeout: 20000 });
-    const box = await chip.boundingBox();
-    if (!box) throw new Error('The demo question chip is not visible.');
-    await moveAndClick(page, box.x + box.width / 2, box.y + box.height / 2);
-    await page.waitForFunction(() => !document.querySelector('[aria-live="polite"] [class*="animate"]'), null, { timeout: 20000 }).catch(() => {});
-    await sleep(4500);
+    // Chips are long sentences; the sidebar language switcher is also a role=group, so filter by length.
+    const chips = page.locator('[role="group"] button[aria-pressed]').filter({ hasText: /\w+\s+\w+\s+\w+\s+\w+/ });
+    await chips.first().waitFor({ state: 'visible', timeout: 20000 });
+    for (const index of [0, 1]) {
+      const chip = chips.nth(index);
+      const box = await chip.boundingBox();
+      if (!box) throw new Error('The demo question chip is not visible.');
+      await moveAndClick(page, box.x + box.width / 2, box.y + box.height / 2);
+      await page.waitForSelector('[aria-live="polite"] [role="status"]', { state: 'detached', timeout: 20000 }).catch(() => {});
+      await sleep(index === 0 ? 5200 : 4200);
+    }
   } else if (clip.question) {
     const input = page.locator('textarea').first();
     await typeSlowly(page, input, clip.question);

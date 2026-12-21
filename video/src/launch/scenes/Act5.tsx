@@ -19,8 +19,9 @@ const mediaByCoverage: Partial<Record<CoverageItem, string>> = {
 const sources = COVERAGE_ITEMS.map((coverage) => {
   const scene = SCENES.find((entry) => entry.id !== "5" && entry.covers.includes(coverage));
   if (!scene) throw new Error(`No scene is assigned to the final-wall tile "${coverage}".`);
-  const path = mediaByCoverage[coverage] ?? scene.clip;
-  return { coverage, path, source: path?.includes("/atl/") ? "live" : path ? "web" : "graphic" };
+  const rawPath = mediaByCoverage[coverage] ?? scene.clip;
+  const path = rawPath === "atl/live/2.8.mp4" ? "atl/live/2.8-terminal.mp4" : rawPath;
+  return { coverage, path, source: path?.startsWith("atl/") ? "live" : path ? "web" : "graphic" };
 });
 
 const populated = sources.map((item) => item.coverage);
@@ -37,7 +38,7 @@ export const Act5: React.FC = () => {
   return <AbsoluteFill style={{ justifyContent: "center", alignItems: "center", overflow: "hidden" }}>
     {!showBrand && <div style={{ position: "absolute", inset: 96, display: "grid", gridTemplateColumns: "repeat(6,1fr)", gridTemplateRows: "repeat(5,1fr)", gap: 10, transform: `perspective(1800px) rotateX(7deg) scale(${zoom})`, transformOrigin: "center" }}>
       {sources.map((item) => {
-        const assetId = item.path?.split("/").pop()?.replace(".mp4", "") ?? "";
+        const assetId = item.path?.split("/").pop()?.replace(/\.mp4$/, "") ?? "";
         const present = item.source === "graphic" || (item.source === "live" ? assets.live.includes(assetId) : assets.web.includes(assetId));
         return <div key={item.coverage} style={{ border: `1px solid ${present ? "rgba(127,168,255,.45)" : "rgba(255,59,71,.6)"}`, background: COLORS.ink, display: "grid", placeItems: "center", color: present ? COLORS.text : COLORS.alert, font: `500 14px ${FONT_UI}`, lineHeight: 1.2, textAlign: "center", padding: 8, boxSizing: "border-box", position: "relative", overflow: "hidden" }}>
           {present && item.path && <TileVideo src={item.path} />}

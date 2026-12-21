@@ -13,6 +13,7 @@ import { Act5 } from "./scenes/Act5";
 import { Grain } from "./motion";
 import { SfxLayer } from "./SfxLayer";
 import { MusicMix } from "./Mix";
+import { Backdrop } from "./Backdrop";
 import { FPS, WIDTH, HEIGHT } from "./theme";
 
 const used = new Set(SCENES.flatMap((scene) => scene.covers));
@@ -53,7 +54,14 @@ const Captions: React.FC<{ scene: Scene }> = ({ scene }) => {
 };
 
 const SceneLayer: React.FC<{ scene: Scene }> = ({ scene }) => {
-  return <AbsoluteFill>
+  const frame = useCurrentFrame();
+  const enter = Math.min(1, frame / 14);
+  const exit = Math.min(1, Math.max(0, (scene.dur - frame) / 10));
+  const k = Math.min(enter, exit);
+  const eased = 1 - Math.pow(1 - k, 3);
+  const slide = (1 - Math.min(1, Math.pow(enter, 0.6))) * 34;
+  const grow = (1 - exit) * 0.025;
+  return <AbsoluteFill style={{ opacity: eased, filter: k < 1 ? `blur(${(1 - eased) * 9}px)` : undefined, transform: `translateY(${slide}px) scale(${1 + grow})` }}>
     <SceneContent scene={scene} />
     <Captions scene={scene} />
     <div style={{ position: "absolute", top: 72, right: 96, color: COLORS.muted, font: `600 16px ${FONT_UI}`, letterSpacing: ".18em" }}>KAIROS · {scene.id}</div>
@@ -61,9 +69,8 @@ const SceneLayer: React.FC<{ scene: Scene }> = ({ scene }) => {
 };
 
 const Stage: React.FC = () => {
-  const frame = useCurrentFrame();
   return <AbsoluteFill style={{ background: COLORS.stage, color: COLORS.text, overflow: "hidden" }}>
-    <AbsoluteFill style={{ background: `radial-gradient(ellipse 760px 480px at ${42 + Math.sin(frame / 110) * 4}% ${68 + Math.cos(frame / 140) * 3}%, rgba(11,23,96,.42), transparent 72%)` }} />
+    <Backdrop total={TOTAL_FRAMES} />
     {SCENES.map((scene) => <Sequence key={scene.id} from={scene.from} durationInFrames={scene.dur} premountFor={18}>
       <SceneLayer scene={scene} />
     </Sequence>)}
@@ -89,7 +96,7 @@ export const KairosLaunch: React.FC = () => {
     <Stage />
     {assets.music && <MusicMix />}
     <SfxLayer />
-    {assets.voice.map((id) => {
+    {[...new Set(assets.voice)].map((id) => {
       const scene = SCENES.find((entry) => entry.id === id);
       return scene ? <Sequence key={id} from={scene.from + 8} durationInFrames={scene.dur}><Audio src={staticFile(`launch/voice/${id}.mp3`)} /></Sequence> : null;
     })}

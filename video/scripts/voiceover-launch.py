@@ -50,13 +50,30 @@ async def main():
     import argparse
 
     parser = argparse.ArgumentParser(description="Generate the English Kairos launch narration and word timings.")
+    parser.add_argument("--force", action="store_true")
     parser.add_argument("--voice", choices=("en-US-AndrewNeural", "en-US-AriaNeural"), default="en-US-AndrewNeural")
     args = parser.parse_args()
     OUTPUT.mkdir(parents=True, exist_ok=True)
     lines = []
+    cached = {}
+    if TIMINGS.exists():
+        cached = {line["id"]: line for line in json.loads(TIMINGS.read_text(encoding="utf-8"))}
     for scene_id, text in read_scenes():
-        lines.append(await synthesize(scene_id, text, args.voice))
-        print(f"Generated narration {scene_id}")
+        previous = cached.get(scene_id)
+        if previous and previous.get("text") == text and (OUTPUT / f"{scene_id}.mp3").exists() and not args.force:
+            lines.append(previous)
+            print(f"Reused narration {scene_id}", flush=True)
+            continue
+        for attempt in range(1, 9):
+            try:
+                lines.append(await asyncio.wait_for(synthesize(scene_id, text, args.voice), timeout=45))
+                break
+            except Exception as error:  # the speech service is occasionally flaky; retry the scene only
+                print(f"Retry {scene_id} ({attempt}): {type(error).__name__}", flush=True)
+                await asyncio.sleep(3)
+        else:
+            raise RuntimeError(f"Could not synthesize scene {scene_id}.")
+        print(f"Generated narration {scene_id}", flush=True)
     TIMINGS.write_text(json.dumps(lines, indent=2) + "\n", encoding="utf-8")
     manifest = json.loads(ASSETS.read_text(encoding="utf-8"))
     manifest["voice"] = [line["id"] for line in lines]

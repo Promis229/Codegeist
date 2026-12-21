@@ -1,6 +1,6 @@
 import React from "react";
 import { AbsoluteFill, interpolate, staticFile, useCurrentFrame } from "remotion";
-import type { Scene } from "../scenes";
+import { clipRate, type Scene } from "../scenes";
 import assets from "../asset-manifest";
 import { COLORS } from "../theme";
 import { BlurText, DeviceFrame, Glow } from "../motion";
@@ -48,7 +48,7 @@ export const Act3: React.FC<{ scene: Scene }> = ({ scene }) => {
         const mobileClip = clipId === "mobile";
         const useCompact = compact || (isMobile && !mobileClip);
         const isThreePanel = clips.length === 3;
-        return <DeviceFrame key={clip} src={available ? staticFile(clip) : undefined} duration={scene.dur} mobile={mobileClip} compact={useCompact} frameWidth={isThreePanel ? panelWidth : undefined} frameHeight={isThreePanel ? panelHeight : undefined} />;
+        return <DeviceFrame key={clip} src={available ? staticFile(clip) : undefined} duration={scene.dur} rate={clipRate(scene.id, clip)} mobile={mobileClip} compact={useCompact} frameWidth={isThreePanel ? panelWidth : undefined} frameHeight={isThreePanel ? panelHeight : undefined} />;
       })}
     </div>
     {!present && <div style={{ position: "absolute", top: 150, left: 0, right: 0, textAlign: "center", color: COLORS.alert, fontSize: 17, fontWeight: 700, letterSpacing: ".14em" }}>WEB RECORDING MISSING — capture from the local demo stack</div>}

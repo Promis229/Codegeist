@@ -20,20 +20,17 @@ const matches = sceneRows.map((line) => {
 });
 if (!matches.length) throw new Error('Unable to discover scene declarations for cue generation.');
 const cues = [];
-const targetSeconds = [7, 13, 8, 6, 12, 20, 10, 12, 10, 30, 10, 26, 10, 8, 6, 10, 12, 6, 6, 6, 4, 26, 22];
-if (targetSeconds.length !== matches.length) throw new Error(`Expected ${matches.length} scene durations; found ${targetSeconds.length}.`);
-const voiceTimings = JSON.parse(await readFile(timingsFile, 'utf8'));
+const timing = JSON.parse(await readFile(join(ROOT, 'src', 'launch', 'timing.json'), 'utf8'));
 const starts = new Map();
 let frameDurationsCursor = 0;
-const frameDurations = matches.map((match, index) => {
+const frameDurations = matches.map((match) => {
   starts.set(match.id, frameDurationsCursor);
-  const words = voiceTimings.find((line) => line.id === match.id)?.words ?? [];
-  const speechEnd = words[words.length - 1]?.end ?? 0;
-  const voiceFrames = speechEnd > 0 ? Math.ceil((speechEnd + 0.35) * 30) + 8 : 0;
-  const duration = Math.max(targetSeconds[index] * 30, voiceFrames);
+  const duration = timing.durations[match.id];
+  if (!duration) throw new Error(`No duration for scene ${match.id}; run npm run gen:timing.`);
   frameDurationsCursor += duration;
   return duration;
 });
+const rateOf = (id, clip) => timing.rates[id]?.[clip] ?? 1;
 for (const [index, match] of matches.entries()) {
   const id = match.id;
   const cursor = starts.get(id);
@@ -43,7 +40,8 @@ for (const [index, match] of matches.entries()) {
     if (frame < frameDurations[index]) cues.push({ frame: cursor + frame, sound: 'whoosh-soft', gain: 0.38, rate: 0.99 + (swapIndex % 2) * 0.02, pan: 0 });
   }
   for (const [, at] of match.line.matchAll(/\{ at: (\d+), label:/g)) {
-    const frame = Number(at);
+    const rate = rateOf(id, match.line.match(/clip: "([^"]+)"/)?.[1]);
+    const frame = Math.max(24, Math.round(Number(at) / rate));
     if (frame >= frameDurations[index]) throw new Error(`Callout in scene ${id} is outside its ${frameDurations[index]}-frame duration.`);
     cues.push({ frame: cursor + frame, sound: 'pop', gain: 0.5, rate: 0.98 + (index % 3) * 0.02, pan: 0 });
   }
@@ -69,7 +67,8 @@ try {
     if (sceneStart === undefined) throw new Error(`No start frame for scene "${sceneId}".`);
     if (event.type !== 'click' && event.type !== 'key') throw new Error(`Unknown recorded event type "${event.type}".`);
     const sound = event.type === 'click' ? 'click' : `tick-${(Math.abs(Math.round(event.at * 100)) % 4) + 1}`;
-    cues.push({ frame: sceneStart + Math.round(event.at * 30), sound, gain: event.type === 'click' ? 0.45 : 0.08, rate: 0.97 + (Math.abs(Math.round(event.at * 100)) % 7) * 0.01, pan: 0 });
+    const sceneRate = rateOf(sceneId, `launch/web/${clip.clip}.mp4`);
+    cues.push({ frame: sceneStart + Math.round((event.at * 30) / sceneRate), sound, gain: event.type === 'click' ? 0.45 : 0.08, rate: 0.97 + (Math.abs(Math.round(event.at * 100)) % 7) * 0.01, pan: 0 });
   }
 } catch (error) {
   if (error.code !== 'ENOENT') throw error;

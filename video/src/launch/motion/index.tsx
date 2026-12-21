@@ -80,7 +80,7 @@ export const FocusPull: React.FC<{ children: React.ReactNode; at?: number }> = (
   const edge = interpolate(frame, [at, at + 22], [-100, 110], { ...clamp, easing: ease });
   return <div style={{ position: "relative", display: "inline-block", filter: `blur(${focus}px)` }}>
     {children}
-    <div style={{ position: "absolute", top: -24, bottom: -24, width: 40, left: `${edge}%`, background: `linear-gradient(90deg, transparent, ${COLORS.flare}, transparent)`, opacity: 0.9, mixBlendMode: "screen" }} />
+    <div style={{ position: "absolute", top: -24, bottom: -24, width: 40, left: `${edge}%`, background: `linear-gradient(90deg, transparent, ${COLORS.flare}, transparent)`, opacity: interpolate(frame, [at, at + 20, at + 28], [0.9, 0.9, 0], clamp), mixBlendMode: "screen" }} />
   </div>;
 };
 
@@ -104,14 +104,14 @@ export const Callout: React.FC<{ label: string; x: number; y: number; at: number
   </div>;
 };
 
-export const DeviceFrame: React.FC<{ src?: string; duration: number; mobile?: boolean; compact?: boolean; frameWidth?: number; frameHeight?: number; label?: string }> = ({ src, duration, mobile = false, compact = false, frameWidth, frameHeight, label = "LIVE CLIP MISSING" }) => {
+export const DeviceFrame: React.FC<{ src?: string; duration: number; mobile?: boolean; compact?: boolean; frameWidth?: number; frameHeight?: number; label?: string; rate?: number }> = ({ src, duration, mobile = false, compact = false, frameWidth, frameHeight, label = "LIVE CLIP MISSING", rate = 1 }) => {
   const frame = useCurrentFrame();
   const scale = interpolate(frame, [0, duration], [0.99, 1.02], { ...clamp, easing: Easing.bezier(0.65, 0, 0.35, 1) });
   const width = frameWidth ?? (mobile ? (compact ? 320 : 430) : (compact ? 760 : 1560));
   const height = frameHeight ?? (mobile ? (compact ? 694 : 932) : (compact ? 385 : 790));
   const opacity = spring({ frame, fps: FPS, config: { damping: 200 } });
-  return <div style={{ width, height, position: "relative", overflow: "hidden", borderRadius: mobile ? 42 : 28, background: COLORS.ink, border: "2px solid rgba(127,168,255,.55)", boxShadow: "inset 0 1px 0 rgba(244,247,255,.35), 0 32px 100px rgba(0,0,0,.7)", transform: `perspective(1800px) rotateX(2deg) scale(${scale})`, opacity, margin: "0 auto" }}>
-    {src ? <OffthreadVideo src={src} muted style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : <div style={{ height: "100%", display: "grid", placeItems: "center", color: COLORS.alert, font: `700 28px ${FONT_UI}`, letterSpacing: ".18em" }}>{label}</div>}
+  return <div style={{ width, height, position: "relative", overflow: "hidden", borderRadius: mobile ? 42 : 28, background: COLORS.ink, border: "2px solid rgba(127,168,255,.55)", boxShadow: "inset 0 1px 0 rgba(244,247,255,.35), 0 32px 100px rgba(0,0,0,.7), 0 0 140px rgba(47,91,255,.26), 0 0 36px rgba(127,168,255,.18)", transform: `perspective(1800px) translateY(${interpolate(frame, [0, 22], [46, 0], { ...clamp, easing: ease })}px) rotateX(${interpolate(frame, [0, 26], [9, 2], { ...clamp, easing: ease })}deg) scale(${scale})`, opacity, margin: "0 auto" }}>
+    {src ? <OffthreadVideo src={src} muted playbackRate={rate} style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : <div style={{ height: "100%", display: "grid", placeItems: "center", color: COLORS.alert, font: `700 28px ${FONT_UI}`, letterSpacing: ".18em" }}>{label}</div>}
     <div style={{ position: "absolute", inset: 0, background: "linear-gradient(112deg, transparent 38%, rgba(244,247,255,.05) 49%, transparent 60%)", backgroundSize: "220% 100%", backgroundPositionX: `${interpolate(frame, [0, duration * 0.72, duration], [0, 100, 120], clamp)}%`, opacity: interpolate(frame, [0, duration * 0.1, duration * 0.75, duration], [0, 0.7, 0, 0], clamp), pointerEvents: "none" }} />
   </div>;
 };

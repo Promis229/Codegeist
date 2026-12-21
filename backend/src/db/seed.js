@@ -81,6 +81,16 @@ const T_ES = {
 };
 for (const [c, rows] of Object.entries(T_ES)) T[c].push(...rows);
 
+// SEED_ENGLISH_ONLY=true : demo content in English only (used to film the launch video). Same sizes and positions, English texts.
+const ENGLISH_ONLY = process.env.SEED_ENGLISH_ONLY === 'true';
+if (ENGLISH_ONLY) {
+  KB.splice(0, KB.length, ...KB_EN);
+  for (const [c, rows] of Object.entries(T)) {
+    const english = rows.filter(([title, body]) => detectLang(`${title}\n${body}`) === 'en');
+    if (english.length) T[c] = rows.map((row, i) => (english.includes(row) ? row : english[i % english.length]));
+  }
+}
+
 // Le fil d'une demande reste dans UNE langue : l'agent repond dans la langue du client (detectee sur le texte de la demande).
 const REPLIES = {
   fr: {
@@ -187,7 +197,7 @@ export async function seedDemo(log = console.log) {
     // Article perime a dessein : ancien, avis negatifs, cite par des tickets rouverts.
     const stale = articles[5];
     // Versions anglaise et espagnole des memes articles (etat neuf : seul l'original francais « webhooks » est perime a dessein).
-    for (const rows of [KB_EN, KB_ES]) for (const [title, body] of rows) {
+    for (const rows of ENGLISH_ONLY ? [] : [KB_EN, KB_ES]) for (const [title, body] of rows) {
       await db.query(`INSERT INTO kb_articles(org_id, title, body, source, last_verified_at, helpful, unhelpful, views, updated_at) VALUES ($1,$2,$3,'confluence',$4,8,1,40,$4)`, [org.id, title, body, ago(24 * 30)]);
     }
 

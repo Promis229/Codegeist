@@ -2,7 +2,7 @@ import React from "react";
 import { Audio, staticFile, useCurrentFrame } from "remotion";
 import assets from "./asset-manifest";
 import voiceData from "./voiceover-launch.json";
-import { SCENES } from "./scenes";
+import { SCENES, TOTAL_FRAMES } from "./scenes";
 import { FPS } from "./theme";
 
 type WordTiming = { start: number; end: number };
@@ -20,7 +20,7 @@ export const MusicMix: React.FC = () => {
     const level = Math.max(0, Math.min(1, (frame - start) / 8, (end + 18 - frame) / 18));
     return Math.max(maximum, level);
   }, 0);
-  const fade = Math.min(1, Math.max(0, (8400 - frame) / 180));
+  const fade = Math.min(1, Math.max(0, (TOTAL_FRAMES - frame) / 150));
   const duck = 1 - voiceLevel * (1 - 0.447);
-  return <Audio src={staticFile("launch/music.wav")} volume={0.28 * duck * fade} />;
+  return <Audio src={staticFile("launch/music.wav")} volume={0.42 * duck * fade} />;
 };

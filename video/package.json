@@ -35,6 +35,7 @@
     "voiceover:launch": "python scripts/voiceover-launch.py",
     "sound:launch": "python scripts/make-sound.py",
     "check:coverage": "node scripts/check-coverage.mjs",
+    "gen:timing": "node scripts/gen-timing.mjs",
     "gen:cues": "node scripts/gen-cues.mjs",
     "render:preview": "npm run check:coverage && npm run gen:cues && remotion render src/index.ts KairosLaunch out/preview.mp4 --scale=0.5 --codec=h264 --crf=16 --pixel-format=yuv420p --concurrency=4"
   }
