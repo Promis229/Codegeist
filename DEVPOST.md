@@ -42,10 +42,7 @@ No data is sent to a paid LLM, and personal data is masked before anything leave
 - **Knowing when to shut up.** A copilot that always answers is dangerous. We made abstention a first-class feature, with a confidence built from question coverage, the number of distinct sources and article freshness.
 - **One answer, one language.** Our first sourced answers mixed sentences from articles written in different languages. We rebuilt the selection so that each answer stays in the language of the question, drops titles posing as answers, and decodes HTML entities.
 - **A model has to earn its place.** Each learned model is compared with simple baselines using nested cross-validation and a permutation test. If it does not beat its baseline, it is not served and the backend falls back to lexical algorithms.
-- **Free-tier reality.** The AI service sleeps when idle. A cold start made early answers abstain, so we warm the service up before recording and rely on the backend fallback to lexical algorithms when it is unreachable.
 - **Three languages for real.** A check run before every build fails if a language contains text from another one, and even the demo content follows the interface language.
-- **A tenancy bug we caught by testing on a real site.** The panel and the console authenticated with the signed Forge token, which creates one organization per Atlassian site, while the Jira triggers and the Rovo actions used a static API key that wrote to another organization: tickets were stored where the console never looked, and any site installing the app would have read the key owner's data. We moved every function to the signed token, added a regression test for isolation between two sites, and verified the whole loop on a live Jira and Confluence site.
-- **Rovo and the Teamwork Graph need Rovo on the site.** The agent, the MCP server and the graph connector are declared and deployed, but Rovo is switched off on our two trial sites, so we could not exercise the connector end to end there.
 
 ## Accomplishments that we're proud of
 
