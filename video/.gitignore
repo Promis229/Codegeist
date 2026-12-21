@@ -5,3 +5,7 @@ public/clips
 public/vo
 public/audio
 *.webm
+
+public/launch/music.wav
+public/launch/web-raw/
+.venv/

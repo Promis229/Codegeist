@@ -82,6 +82,6 @@ The manifest passes the official validator offline (`forge-app/.validate.cjs`); 
 
 | Command | Scope |
 |---|---|
-| `cd backend && npm test` | 153 integration tests on a real PostgreSQL database (auth, security, the 48 analyses, search, chat and uploads, OAuth against fake providers, the bridge to the AI service, demo content in three languages) |
+| `cd backend && npm test` | 201 integration tests on a real PostgreSQL database (auth, security, the 48 analyses, search, chat and uploads, OAuth against fake providers, the bridge to the AI service, demo content in three languages) |
 | `cd ml && KAIROS_EMBEDDER=hash python -m unittest discover -s tests` | 23 tests: training, quality gate, service, hot reload |
 | `cd frontend && npm run i18n:check` | consistency of the three languages |

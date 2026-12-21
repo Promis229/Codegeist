@@ -1,0 +1,2140 @@
+[
+  {
+    "id": "1.1",
+    "text": "It is Friday, almost six. Forty requests are waiting. And the answer to most of them already exists.",
+    "words": [
+      {
+        "text": "It",
+        "start": 0.1,
+        "end": 0.282
+      },
+      {
+        "text": "is",
+        "start": 0.295,
+        "end": 0.399
+      },
+      {
+        "text": "Friday",
+        "start": 0.412,
+        "end": 0.933
+      },
+      {
+        "text": "almost",
+        "start": 1.024,
+        "end": 1.389
+      },
+      {
+        "text": "six",
+        "start": 1.402,
+        "end": 1.897
+      },
+      {
+        "text": "Forty",
+        "start": 2.277,
+        "end": 2.628
+      },
+      {
+        "text": "requests",
+        "start": 2.641,
+        "end": 3.11
+      },
+      {
+        "text": "are",
+        "start": 3.123,
+        "end": 3.24
+      },
+      {
+        "text": "waiting",
+        "start": 3.253,
+        "end": 3.605
+      },
+      {
+        "text": "And",
+        "start": 3.982,
+        "end": 4.165
+      },
+      {
+        "text": "the",
+        "start": 4.178,
+        "end": 4.256
+      },
+      {
+        "text": "answer",
+        "start": 4.269,
+        "end": 4.607
+      },
+      {
+        "text": "to",
+        "start": 4.62,
+        "end": 4.685
+      },
+      {
+        "text": "most",
+        "start": 4.698,
+        "end": 5.037
+      },
+      {
+        "text": "of",
+        "start": 5.05,
+        "end": 5.115
+      },
+      {
+        "text": "them",
+        "start": 5.128,
+        "end": 5.284
+      },
+      {
+        "text": "already",
+        "start": 5.31,
+        "end": 5.649
+      },
+      {
+        "text": "exists",
+        "start": 5.662,
+        "end": 6.339
+      }
+    ]
+  },
+  {
+    "id": "1.2",
+    "text": "The problem is not knowledge. It is the moment. Your agent searches, opens the wrong page, and writes the same answer again.",
+    "words": [
+      {
+        "text": "The",
+        "start": 0.1,
+        "end": 0.282
+      },
+      {
+        "text": "problem",
+        "start": 0.295,
+        "end": 0.699
+      },
+      {
+        "text": "is",
+        "start": 0.712,
+        "end": 0.803
+      },
+      {
+        "text": "not",
+        "start": 0.816,
+        "end": 1.038
+      },
+      {
+        "text": "knowledge",
+        "start": 1.051,
+        "end": 1.558
+      },
+      {
+        "text": "It",
+        "start": 1.938,
+        "end": 2.12
+      },
+      {
+        "text": "is",
+        "start": 2.133,
+        "end": 2.224
+      },
+      {
+        "text": "the",
+        "start": 2.237,
+        "end": 2.303
+      },
+      {
+        "text": "moment",
+        "start": 2.316,
+        "end": 2.745
+      },
+      {
+        "text": "Your",
+        "start": 3.123,
+        "end": 3.344
+      },
+      {
+        "text": "agent",
+        "start": 3.357,
+        "end": 3.67
+      },
+      {
+        "text": "searches",
+        "start": 3.683,
+        "end": 4.282
+      },
+      {
+        "text": "opens",
+        "start": 4.607,
+        "end": 4.881
+      },
+      {
+        "text": "the",
+        "start": 4.894,
+        "end": 4.972
+      },
+      {
+        "text": "wrong",
+        "start": 4.985,
+        "end": 5.245
+      },
+      {
+        "text": "page",
+        "start": 5.258,
+        "end": 5.688
+      },
+      {
+        "text": "and",
+        "start": 6.001,
+        "end": 6.118
+      },
+      {
+        "text": "writes",
+        "start": 6.131,
+        "end": 6.404
+      },
+      {
+        "text": "the",
+        "start": 6.417,
+        "end": 6.508
+      },
+      {
+        "text": "same",
+        "start": 6.521,
+        "end": 6.808
+      },
+      {
+        "text": "answer",
+        "start": 6.821,
+        "end": 7.146
+      },
+      {
+        "text": "again",
+        "start": 7.159,
+        "end": 7.498
+      }
+    ]
+  },
+  {
+    "id": "1.3",
+    "text": "Seven minutes lost on every search. One request in five is a duplicate. And nothing warns you before the SLA breaks.",
+    "words": [
+      {
+        "text": "Seven",
+        "start": 0.1,
+        "end": 0.478
+      },
+      {
+        "text": "minutes",
+        "start": 0.491,
+        "end": 0.751
+      },
+      {
+        "text": "lost",
+        "start": 0.764,
+        "end": 1.142
+      },
+      {
+        "text": "on",
+        "start": 1.155,
+        "end": 1.259
+      },
+      {
+        "text": "every",
+        "start": 1.272,
+        "end": 1.48
+      },
+      {
+        "text": "search",
+        "start": 1.493,
+        "end": 2.001
+      },
+      {
+        "text": "One",
+        "start": 2.381,
+        "end": 2.667
+      },
+      {
+        "text": "request",
+        "start": 2.68,
+        "end": 3.162
+      },
+      {
+        "text": "in",
+        "start": 3.175,
+        "end": 3.266
+      },
+      {
+        "text": "five",
+        "start": 3.279,
+        "end": 3.748
+      },
+      {
+        "text": "is",
+        "start": 3.8,
+        "end": 3.917
+      },
+      {
+        "text": "a",
+        "start": 3.93,
+        "end": 3.995
+      },
+      {
+        "text": "duplicate",
+        "start": 4.008,
+        "end": 4.555
+      },
+      {
+        "text": "And",
+        "start": 4.933,
+        "end": 5.141
+      },
+      {
+        "text": "nothing",
+        "start": 5.154,
+        "end": 5.48
+      },
+      {
+        "text": "warns",
+        "start": 5.493,
+        "end": 5.792
+      },
+      {
+        "text": "you",
+        "start": 5.805,
+        "end": 5.883
+      },
+      {
+        "text": "before",
+        "start": 5.896,
+        "end": 6.274
+      },
+      {
+        "text": "the",
+        "start": 6.287,
+        "end": 6.365
+      },
+      {
+        "text": "SLA",
+        "start": 6.378,
+        "end": 6.886
+      },
+      {
+        "text": "breaks",
+        "start": 6.899,
+        "end": 7.433
+      }
+    ]
+  },
+  {
+    "id": "1.4",
+    "text": "Kairos. The right answer, at the right moment.",
+    "words": [
+      {
+        "text": "Kairos",
+        "start": 0.1,
+        "end": 0.816
+      },
+      {
+        "text": "The",
+        "start": 1.196,
+        "end": 1.378
+      },
+      {
+        "text": "right",
+        "start": 1.391,
+        "end": 1.613
+      },
+      {
+        "text": "answer",
+        "start": 1.626,
+        "end": 2.029
+      },
+      {
+        "text": "at",
+        "start": 2.12,
+        "end": 2.185
+      },
+      {
+        "text": "the",
+        "start": 2.198,
+        "end": 2.277
+      },
+      {
+        "text": "right",
+        "start": 2.29,
+        "end": 2.511
+      },
+      {
+        "text": "moment",
+        "start": 2.524,
+        "end": 2.941
+      }
+    ]
+  },
+  {
+    "id": "2.1",
+    "text": "Kairos is one Forge app, installed in Jira and Confluence. Your help articles become the knowledge base, synced every hour and on demand.",
+    "words": [
+      {
+        "text": "Kairos",
+        "start": 0.1,
+        "end": 0.673
+      },
+      {
+        "text": "is",
+        "start": 0.699,
+        "end": 0.842
+      },
+      {
+        "text": "one",
+        "start": 0.855,
+        "end": 1.077
+      },
+      {
+        "text": "Forge",
+        "start": 1.09,
+        "end": 1.467
+      },
+      {
+        "text": "app",
+        "start": 1.48,
+        "end": 1.741
+      },
+      {
+        "text": "installed",
+        "start": 2.053,
+        "end": 2.548
+      },
+      {
+        "text": "in",
+        "start": 2.561,
+        "end": 2.652
+      },
+      {
+        "text": "Jira",
+        "start": 2.665,
+        "end": 3.043
+      },
+      {
+        "text": "and",
+        "start": 3.056,
+        "end": 3.134
+      },
+      {
+        "text": "Confluence",
+        "start": 3.147,
+        "end": 3.915
+      },
+      {
+        "text": "Your",
+        "start": 4.295,
+        "end": 4.503
+      },
+      {
+        "text": "help",
+        "start": 4.516,
+        "end": 4.711
+      },
+      {
+        "text": "articles",
+        "start": 4.724,
+        "end": 5.154
+      },
+      {
+        "text": "become",
+        "start": 5.167,
+        "end": 5.454
+      },
+      {
+        "text": "the",
+        "start": 5.467,
+        "end": 5.532
+      },
+      {
+        "text": "knowledge",
+        "start": 5.545,
+        "end": 5.909
+      },
+      {
+        "text": "base",
+        "start": 5.922,
+        "end": 6.287
+      },
+      {
+        "text": "synced",
+        "start": 6.521,
+        "end": 6.782
+      },
+      {
+        "text": "every",
+        "start": 6.821,
+        "end": 7.068
+      },
+      {
+        "text": "hour",
+        "start": 7.081,
+        "end": 7.446
+      },
+      {
+        "text": "and",
+        "start": 7.537,
+        "end": 7.641
+      },
+      {
+        "text": "on",
+        "start": 7.654,
+        "end": 7.758
+      },
+      {
+        "text": "demand",
+        "start": 7.771,
+        "end": 8.227
+      }
+    ]
+  },
+  {
+    "id": "2.2",
+    "text": "A customer writes in. The moment the work item is created, Kairos triages it, checks for duplicates, and proposes an answer with its source and a confidence score.",
+    "words": [
+      {
+        "text": "A",
+        "start": 0.1,
+        "end": 0.295
+      },
+      {
+        "text": "customer",
+        "start": 0.308,
+        "end": 0.712
+      },
+      {
+        "text": "writes",
+        "start": 0.725,
+        "end": 0.985
+      },
+      {
+        "text": "in",
+        "start": 0.998,
+        "end": 1.194
+      },
+      {
+        "text": "The",
+        "start": 1.573,
+        "end": 1.743
+      },
+      {
+        "text": "moment",
+        "start": 1.756,
+        "end": 2.068
+      },
+      {
+        "text": "the",
+        "start": 2.081,
+        "end": 2.172
+      },
+      {
+        "text": "work",
+        "start": 2.185,
+        "end": 2.459
+      },
+      {
+        "text": "item",
+        "start": 2.472,
+        "end": 2.784
+      },
+      {
+        "text": "is",
+        "start": 2.876,
+        "end": 3.006
+      },
+      {
+        "text": "created",
+        "start": 3.019,
+        "end": 3.54
+      },
+      {
+        "text": "Kairos",
+        "start": 3.878,
+        "end": 4.321
+      },
+      {
+        "text": "triages",
+        "start": 4.334,
+        "end": 4.92
+      },
+      {
+        "text": "it",
+        "start": 4.933,
+        "end": 5.037
+      },
+      {
+        "text": "checks",
+        "start": 5.389,
+        "end": 5.662
+      },
+      {
+        "text": "for",
+        "start": 5.675,
+        "end": 5.818
+      },
+      {
+        "text": "duplicates",
+        "start": 5.831,
+        "end": 6.482
+      },
+      {
+        "text": "and",
+        "start": 6.756,
+        "end": 6.86
+      },
+      {
+        "text": "proposes",
+        "start": 6.873,
+        "end": 7.459
+      },
+      {
+        "text": "an",
+        "start": 7.472,
+        "end": 7.563
+      },
+      {
+        "text": "answer",
+        "start": 7.576,
+        "end": 7.889
+      },
+      {
+        "text": "with",
+        "start": 7.902,
+        "end": 8.045
+      },
+      {
+        "text": "its",
+        "start": 8.058,
+        "end": 8.188
+      },
+      {
+        "text": "source",
+        "start": 8.201,
+        "end": 8.722
+      },
+      {
+        "text": "and",
+        "start": 8.735,
+        "end": 8.904
+      },
+      {
+        "text": "a",
+        "start": 8.917,
+        "end": 8.969
+      },
+      {
+        "text": "confidence",
+        "start": 8.982,
+        "end": 9.529
+      },
+      {
+        "text": "score",
+        "start": 9.542,
+        "end": 9.946
+      }
+    ]
+  },
+  {
+    "id": "2.3",
+    "text": "And when there is no article that fits, it says so. It shows the gap instead of making something up.",
+    "words": [
+      {
+        "text": "And",
+        "start": 0.1,
+        "end": 0.308
+      },
+      {
+        "text": "when",
+        "start": 0.321,
+        "end": 0.439
+      },
+      {
+        "text": "there",
+        "start": 0.452,
+        "end": 0.569
+      },
+      {
+        "text": "is",
+        "start": 0.582,
+        "end": 0.673
+      },
+      {
+        "text": "no",
+        "start": 0.686,
+        "end": 0.998
+      },
+      {
+        "text": "article",
+        "start": 1.011,
+        "end": 1.389
+      },
+      {
+        "text": "that",
+        "start": 1.402,
+        "end": 1.545
+      },
+      {
+        "text": "fits",
+        "start": 1.558,
+        "end": 1.949
+      },
+      {
+        "text": "it",
+        "start": 2.092,
+        "end": 2.17
+      },
+      {
+        "text": "says",
+        "start": 2.183,
+        "end": 2.483
+      },
+      {
+        "text": "so",
+        "start": 2.496,
+        "end": 2.86
+      },
+      {
+        "text": "It",
+        "start": 3.24,
+        "end": 3.422
+      },
+      {
+        "text": "shows",
+        "start": 3.435,
+        "end": 3.748
+      },
+      {
+        "text": "the",
+        "start": 3.761,
+        "end": 3.865
+      },
+      {
+        "text": "gap",
+        "start": 3.878,
+        "end": 4.204
+      },
+      {
+        "text": "instead",
+        "start": 4.217,
+        "end": 4.568
+      },
+      {
+        "text": "of",
+        "start": 4.581,
+        "end": 4.659
+      },
+      {
+        "text": "making",
+        "start": 4.672,
+        "end": 5.011
+      },
+      {
+        "text": "something",
+        "start": 5.024,
+        "end": 5.362
+      },
+      {
+        "text": "up",
+        "start": 5.376,
+        "end": 5.61
+      }
+    ]
+  },
+  {
+    "id": "2.4",
+    "text": "Back in Confluence, every article shows how often it was suggested, and how often it actually helped.",
+    "words": [
+      {
+        "text": "Back",
+        "start": 0.1,
+        "end": 0.426
+      },
+      {
+        "text": "in",
+        "start": 0.439,
+        "end": 0.53
+      },
+      {
+        "text": "Confluence",
+        "start": 0.543,
+        "end": 1.285
+      },
+      {
+        "text": "every",
+        "start": 1.623,
+        "end": 1.858
+      },
+      {
+        "text": "article",
+        "start": 1.871,
+        "end": 2.248
+      },
+      {
+        "text": "shows",
+        "start": 2.261,
+        "end": 2.6
+      },
+      {
+        "text": "how",
+        "start": 2.613,
+        "end": 2.769
+      },
+      {
+        "text": "often",
+        "start": 2.782,
+        "end": 3.082
+      },
+      {
+        "text": "it",
+        "start": 3.095,
+        "end": 3.16
+      },
+      {
+        "text": "was",
+        "start": 3.173,
+        "end": 3.29
+      },
+      {
+        "text": "suggested",
+        "start": 3.303,
+        "end": 3.902
+      },
+      {
+        "text": "and",
+        "start": 4.202,
+        "end": 4.306
+      },
+      {
+        "text": "how",
+        "start": 4.319,
+        "end": 4.514
+      },
+      {
+        "text": "often",
+        "start": 4.527,
+        "end": 4.853
+      },
+      {
+        "text": "it",
+        "start": 4.866,
+        "end": 4.944
+      },
+      {
+        "text": "actually",
+        "start": 4.957,
+        "end": 5.386
+      },
+      {
+        "text": "helped",
+        "start": 5.399,
+        "end": 5.751
+      }
+    ]
+  },
+  {
+    "id": "2.5",
+    "text": "Move the work item to done, and the count updates by itself. Jira stays the source of truth.",
+    "words": [
+      {
+        "text": "Move",
+        "start": 0.1,
+        "end": 0.373
+      },
+      {
+        "text": "the",
+        "start": 0.386,
+        "end": 0.465
+      },
+      {
+        "text": "work",
+        "start": 0.478,
+        "end": 0.738
+      },
+      {
+        "text": "item",
+        "start": 0.764,
+        "end": 1.011
+      },
+      {
+        "text": "to",
+        "start": 1.024,
+        "end": 1.09
+      },
+      {
+        "text": "done",
+        "start": 1.103,
+        "end": 1.467
+      },
+      {
+        "text": "and",
+        "start": 1.832,
+        "end": 1.884
+      },
+      {
+        "text": "the",
+        "start": 1.897,
+        "end": 1.988
+      },
+      {
+        "text": "count",
+        "start": 2.001,
+        "end": 2.314
+      },
+      {
+        "text": "updates",
+        "start": 2.327,
+        "end": 2.678
+      },
+      {
+        "text": "by",
+        "start": 2.691,
+        "end": 2.86
+      },
+      {
+        "text": "itself",
+        "start": 2.873,
+        "end": 3.381
+      },
+      {
+        "text": "Jira",
+        "start": 3.761,
+        "end": 4.139
+      },
+      {
+        "text": "stays",
+        "start": 4.152,
+        "end": 4.49
+      },
+      {
+        "text": "the",
+        "start": 4.503,
+        "end": 4.594
+      },
+      {
+        "text": "source",
+        "start": 4.607,
+        "end": 4.959
+      },
+      {
+        "text": "of",
+        "start": 4.972,
+        "end": 5.05
+      },
+      {
+        "text": "truth",
+        "start": 5.063,
+        "end": 5.532
+      }
+    ]
+  },
+  {
+    "id": "2.6",
+    "text": "The console is the team's cockpit. Shift handoff written for you. Incidents spotted as they form. Customers at risk. And an integrity check on the audit log.",
+    "words": [
+      {
+        "text": "The",
+        "start": 0.1,
+        "end": 0.282
+      },
+      {
+        "text": "console",
+        "start": 0.295,
+        "end": 0.829
+      },
+      {
+        "text": "is",
+        "start": 0.855,
+        "end": 0.972
+      },
+      {
+        "text": "the",
+        "start": 0.985,
+        "end": 1.077
+      },
+      {
+        "text": "team's",
+        "start": 1.09,
+        "end": 1.389
+      },
+      {
+        "text": "cockpit",
+        "start": 1.402,
+        "end": 1.949
+      },
+      {
+        "text": "Shift",
+        "start": 2.329,
+        "end": 2.68
+      },
+      {
+        "text": "handoff",
+        "start": 2.693,
+        "end": 3.162
+      },
+      {
+        "text": "written",
+        "start": 3.175,
+        "end": 3.409
+      },
+      {
+        "text": "for",
+        "start": 3.422,
+        "end": 3.644
+      },
+      {
+        "text": "you",
+        "start": 3.657,
+        "end": 3.826
+      },
+      {
+        "text": "Incidents",
+        "start": 4.204,
+        "end": 4.685
+      },
+      {
+        "text": "spotted",
+        "start": 4.698,
+        "end": 5.115
+      },
+      {
+        "text": "as",
+        "start": 5.128,
+        "end": 5.219
+      },
+      {
+        "text": "they",
+        "start": 5.232,
+        "end": 5.323
+      },
+      {
+        "text": "form",
+        "start": 5.336,
+        "end": 5.74
+      },
+      {
+        "text": "Customers",
+        "start": 6.118,
+        "end": 6.73
+      },
+      {
+        "text": "at",
+        "start": 6.743,
+        "end": 6.86
+      },
+      {
+        "text": "risk",
+        "start": 6.873,
+        "end": 7.316
+      },
+      {
+        "text": "And",
+        "start": 7.693,
+        "end": 7.902
+      },
+      {
+        "text": "an",
+        "start": 7.915,
+        "end": 7.993
+      },
+      {
+        "text": "integrity",
+        "start": 8.006,
+        "end": 8.527
+      },
+      {
+        "text": "check",
+        "start": 8.54,
+        "end": 8.839
+      },
+      {
+        "text": "on",
+        "start": 8.852,
+        "end": 8.943
+      },
+      {
+        "text": "the",
+        "start": 8.956,
+        "end": 9.06
+      },
+      {
+        "text": "audit",
+        "start": 9.073,
+        "end": 9.386
+      },
+      {
+        "text": "log",
+        "start": 9.399,
+        "end": 9.724
+      }
+    ]
+  },
+  {
+    "id": "2.7",
+    "text": "The dashboard gadget brings queue health and SLA risk to the page everyone already looks at.",
+    "words": [
+      {
+        "text": "The",
+        "start": 0.1,
+        "end": 0.282
+      },
+      {
+        "text": "dashboard",
+        "start": 0.295,
+        "end": 0.855
+      },
+      {
+        "text": "gadget",
+        "start": 0.868,
+        "end": 1.259
+      },
+      {
+        "text": "brings",
+        "start": 1.272,
+        "end": 1.571
+      },
+      {
+        "text": "queue",
+        "start": 1.584,
+        "end": 1.78
+      },
+      {
+        "text": "health",
+        "start": 1.793,
+        "end": 2.118
+      },
+      {
+        "text": "and",
+        "start": 2.144,
+        "end": 2.314
+      },
+      {
+        "text": "SLA",
+        "start": 2.327,
+        "end": 2.821
+      },
+      {
+        "text": "risk",
+        "start": 2.847,
+        "end": 3.199
+      },
+      {
+        "text": "to",
+        "start": 3.29,
+        "end": 3.368
+      },
+      {
+        "text": "the",
+        "start": 3.381,
+        "end": 3.472
+      },
+      {
+        "text": "page",
+        "start": 3.485,
+        "end": 3.876
+      },
+      {
+        "text": "everyone",
+        "start": 4.058,
+        "end": 4.462
+      },
+      {
+        "text": "already",
+        "start": 4.475,
+        "end": 4.801
+      },
+      {
+        "text": "looks",
+        "start": 4.814,
+        "end": 5.074
+      },
+      {
+        "text": "at",
+        "start": 5.087,
+        "end": 5.334
+      }
+    ]
+  },
+  {
+    "id": "2.8",
+    "text": "Seven actions, one logic, for every agent. A Rovo agent, an MCP server, and a Teamwork Graph connector are part of the app, ready for the site admin to enable.",
+    "words": [
+      {
+        "text": "Seven",
+        "start": 0.1,
+        "end": 0.517
+      },
+      {
+        "text": "actions",
+        "start": 0.53,
+        "end": 1.051
+      },
+      {
+        "text": "one",
+        "start": 1.285,
+        "end": 1.467
+      },
+      {
+        "text": "logic",
+        "start": 1.48,
+        "end": 1.936
+      },
+      {
+        "text": "for",
+        "start": 2.105,
+        "end": 2.248
+      },
+      {
+        "text": "every",
+        "start": 2.261,
+        "end": 2.535
+      },
+      {
+        "text": "agent",
+        "start": 2.548,
+        "end": 2.926
+      },
+      {
+        "text": "A",
+        "start": 3.305,
+        "end": 3.461
+      },
+      {
+        "text": "Rovo",
+        "start": 3.474,
+        "end": 3.904
+      },
+      {
+        "text": "agent",
+        "start": 3.917,
+        "end": 4.308
+      },
+      {
+        "text": "an",
+        "start": 4.568,
+        "end": 4.685
+      },
+      {
+        "text": "MCP",
+        "start": 4.698,
+        "end": 5.219
+      },
+      {
+        "text": "server",
+        "start": 5.232,
+        "end": 5.675
+      },
+      {
+        "text": "and",
+        "start": 5.987,
+        "end": 6.066
+      },
+      {
+        "text": "a",
+        "start": 6.079,
+        "end": 6.144
+      },
+      {
+        "text": "Teamwork",
+        "start": 6.157,
+        "end": 6.639
+      },
+      {
+        "text": "Graph",
+        "start": 6.652,
+        "end": 6.938
+      },
+      {
+        "text": "connector",
+        "start": 6.951,
+        "end": 7.407
+      },
+      {
+        "text": "are",
+        "start": 7.433,
+        "end": 7.576
+      },
+      {
+        "text": "part",
+        "start": 7.589,
+        "end": 7.863
+      },
+      {
+        "text": "of",
+        "start": 7.876,
+        "end": 7.941
+      },
+      {
+        "text": "the",
+        "start": 7.954,
+        "end": 8.071
+      },
+      {
+        "text": "app",
+        "start": 8.084,
+        "end": 8.357
+      },
+      {
+        "text": "ready",
+        "start": 8.787,
+        "end": 9.008
+      },
+      {
+        "text": "for",
+        "start": 9.021,
+        "end": 9.126
+      },
+      {
+        "text": "the",
+        "start": 9.139,
+        "end": 9.217
+      },
+      {
+        "text": "site",
+        "start": 9.23,
+        "end": 9.581
+      },
+      {
+        "text": "admin",
+        "start": 9.594,
+        "end": 9.907
+      },
+      {
+        "text": "to",
+        "start": 9.92,
+        "end": 10.05
+      },
+      {
+        "text": "enable",
+        "start": 10.063,
+        "end": 10.48
+      }
+    ]
+  },
+  {
+    "id": "3.1",
+    "text": "Outside Jira, the web workspace speaks French, English and Spanish.",
+    "words": [
+      {
+        "text": "Outside",
+        "start": 0.1,
+        "end": 0.608
+      },
+      {
+        "text": "Jira",
+        "start": 0.621,
+        "end": 0.998
+      },
+      {
+        "text": "the",
+        "start": 1.285,
+        "end": 1.376
+      },
+      {
+        "text": "web",
+        "start": 1.389,
+        "end": 1.597
+      },
+      {
+        "text": "workspace",
+        "start": 1.61,
+        "end": 2.144
+      },
+      {
+        "text": "speaks",
+        "start": 2.157,
+        "end": 2.47
+      },
+      {
+        "text": "French",
+        "start": 2.483,
+        "end": 2.952
+      },
+      {
+        "text": "English",
+        "start": 3.29,
+        "end": 3.694
+      },
+      {
+        "text": "and",
+        "start": 3.733,
+        "end": 3.824
+      },
+      {
+        "text": "Spanish",
+        "start": 3.837,
+        "end": 4.462
+      }
+    ]
+  },
+  {
+    "id": "3.2",
+    "text": "The dashboard shows the whole queue and forecasts the SLA before it breaks.",
+    "words": [
+      {
+        "text": "The",
+        "start": 0.1,
+        "end": 0.295
+      },
+      {
+        "text": "dashboard",
+        "start": 0.308,
+        "end": 0.816
+      },
+      {
+        "text": "shows",
+        "start": 0.829,
+        "end": 1.142
+      },
+      {
+        "text": "the",
+        "start": 1.155,
+        "end": 1.246
+      },
+      {
+        "text": "whole",
+        "start": 1.259,
+        "end": 1.597
+      },
+      {
+        "text": "queue",
+        "start": 1.61,
+        "end": 1.884
+      },
+      {
+        "text": "and",
+        "start": 1.936,
+        "end": 2.04
+      },
+      {
+        "text": "forecasts",
+        "start": 2.053,
+        "end": 2.743
+      },
+      {
+        "text": "the",
+        "start": 2.756,
+        "end": 2.834
+      },
+      {
+        "text": "SLA",
+        "start": 2.847,
+        "end": 3.394
+      },
+      {
+        "text": "before",
+        "start": 3.407,
+        "end": 3.759
+      },
+      {
+        "text": "it",
+        "start": 3.772,
+        "end": 3.85
+      },
+      {
+        "text": "breaks",
+        "start": 3.863,
+        "end": 4.371
+      }
+    ]
+  },
+  {
+    "id": "3.3",
+    "text": "Each request arrives with a predicted priority and component.",
+    "words": [
+      {
+        "text": "Each",
+        "start": 0.1,
+        "end": 0.373
+      },
+      {
+        "text": "request",
+        "start": 0.386,
+        "end": 0.79
+      },
+      {
+        "text": "arrives",
+        "start": 0.803,
+        "end": 1.194
+      },
+      {
+        "text": "with",
+        "start": 1.207,
+        "end": 1.337
+      },
+      {
+        "text": "a",
+        "start": 1.35,
+        "end": 1.402
+      },
+      {
+        "text": "predicted",
+        "start": 1.415,
+        "end": 1.949
+      },
+      {
+        "text": "priority",
+        "start": 1.962,
+        "end": 2.613
+      },
+      {
+        "text": "and",
+        "start": 2.678,
+        "end": 2.782
+      },
+      {
+        "text": "component",
+        "start": 2.795,
+        "end": 3.381
+      }
+    ]
+  },
+  {
+    "id": "3.4",
+    "text": "The copilot answers with sources, or stays silent when it does not know.",
+    "words": [
+      {
+        "text": "The",
+        "start": 0.1,
+        "end": 0.295
+      },
+      {
+        "text": "copilot",
+        "start": 0.308,
+        "end": 0.92
+      },
+      {
+        "text": "answers",
+        "start": 0.933,
+        "end": 1.337
+      },
+      {
+        "text": "with",
+        "start": 1.35,
+        "end": 1.506
+      },
+      {
+        "text": "sources",
+        "start": 1.519,
+        "end": 2.222
+      },
+      {
+        "text": "or",
+        "start": 2.301,
+        "end": 2.392
+      },
+      {
+        "text": "stays",
+        "start": 2.405,
+        "end": 2.808
+      },
+      {
+        "text": "silent",
+        "start": 2.821,
+        "end": 3.251
+      },
+      {
+        "text": "when",
+        "start": 3.264,
+        "end": 3.368
+      },
+      {
+        "text": "it",
+        "start": 3.381,
+        "end": 3.446
+      },
+      {
+        "text": "does",
+        "start": 3.459,
+        "end": 3.616
+      },
+      {
+        "text": "not",
+        "start": 3.629,
+        "end": 3.863
+      },
+      {
+        "text": "know",
+        "start": 3.876,
+        "end": 4.176
+      }
+    ]
+  },
+  {
+    "id": "3.5",
+    "text": "Forty-eight analyses, from burnout radar to churn, and not one calls a paid language model.",
+    "words": [
+      {
+        "text": "Forty-eight",
+        "start": 0.1,
+        "end": 0.608
+      },
+      {
+        "text": "analyses",
+        "start": 0.621,
+        "end": 1.337
+      },
+      {
+        "text": "from",
+        "start": 1.454,
+        "end": 1.623
+      },
+      {
+        "text": "burnout",
+        "start": 1.636,
+        "end": 2.066
+      },
+      {
+        "text": "radar",
+        "start": 2.079,
+        "end": 2.483
+      },
+      {
+        "text": "to",
+        "start": 2.496,
+        "end": 2.587
+      },
+      {
+        "text": "churn",
+        "start": 2.6,
+        "end": 3.017
+      },
+      {
+        "text": "and",
+        "start": 3.394,
+        "end": 3.485
+      },
+      {
+        "text": "not",
+        "start": 3.498,
+        "end": 3.72
+      },
+      {
+        "text": "one",
+        "start": 3.733,
+        "end": 3.902
+      },
+      {
+        "text": "calls",
+        "start": 3.915,
+        "end": 4.241
+      },
+      {
+        "text": "a",
+        "start": 4.254,
+        "end": 4.306
+      },
+      {
+        "text": "paid",
+        "start": 4.319,
+        "end": 4.631
+      },
+      {
+        "text": "language",
+        "start": 4.644,
+        "end": 5.061
+      },
+      {
+        "text": "model",
+        "start": 5.074,
+        "end": 5.504
+      }
+    ]
+  },
+  {
+    "id": "3.6",
+    "text": "Knowledge health shows which articles are decaying and which topics have no article at all.",
+    "words": [
+      {
+        "text": "Knowledge",
+        "start": 0.1,
+        "end": 0.647
+      },
+      {
+        "text": "health",
+        "start": 0.66,
+        "end": 0.881
+      },
+      {
+        "text": "shows",
+        "start": 0.894,
+        "end": 1.22
+      },
+      {
+        "text": "which",
+        "start": 1.233,
+        "end": 1.402
+      },
+      {
+        "text": "articles",
+        "start": 1.428,
+        "end": 1.91
+      },
+      {
+        "text": "are",
+        "start": 1.923,
+        "end": 2.014
+      },
+      {
+        "text": "decaying",
+        "start": 2.027,
+        "end": 2.6
+      },
+      {
+        "text": "and",
+        "start": 2.704,
+        "end": 2.795
+      },
+      {
+        "text": "which",
+        "start": 2.808,
+        "end": 2.991
+      },
+      {
+        "text": "topics",
+        "start": 3.004,
+        "end": 3.446
+      },
+      {
+        "text": "have",
+        "start": 3.459,
+        "end": 3.603
+      },
+      {
+        "text": "no",
+        "start": 3.616,
+        "end": 3.915
+      },
+      {
+        "text": "article",
+        "start": 3.928,
+        "end": 4.319
+      },
+      {
+        "text": "at",
+        "start": 4.332,
+        "end": 4.423
+      },
+      {
+        "text": "all",
+        "start": 4.436,
+        "end": 4.735
+      }
+    ]
+  },
+  {
+    "id": "3.7",
+    "text": "The team chats, replies and shares files, with strict upload checks.",
+    "words": [
+      {
+        "text": "The",
+        "start": 0.1,
+        "end": 0.282
+      },
+      {
+        "text": "team",
+        "start": 0.295,
+        "end": 0.53
+      },
+      {
+        "text": "chats",
+        "start": 0.543,
+        "end": 0.959
+      },
+      {
+        "text": "replies",
+        "start": 1.142,
+        "end": 1.715
+      },
+      {
+        "text": "and",
+        "start": 1.728,
+        "end": 1.78
+      },
+      {
+        "text": "shares",
+        "start": 1.793,
+        "end": 2.157
+      },
+      {
+        "text": "files",
+        "start": 2.17,
+        "end": 2.639
+      },
+      {
+        "text": "with",
+        "start": 2.795,
+        "end": 2.939
+      },
+      {
+        "text": "strict",
+        "start": 2.952,
+        "end": 3.329
+      },
+      {
+        "text": "upload",
+        "start": 3.342,
+        "end": 3.694
+      },
+      {
+        "text": "checks",
+        "start": 3.707,
+        "end": 4.215
+      }
+    ]
+  },
+  {
+    "id": "3.8",
+    "text": "Customers are segmented, rules automate the routine, and webhooks connect the rest.",
+    "words": [
+      {
+        "text": "Customers",
+        "start": 0.1,
+        "end": 0.647
+      },
+      {
+        "text": "are",
+        "start": 0.66,
+        "end": 0.751
+      },
+      {
+        "text": "segmented",
+        "start": 0.764,
+        "end": 1.376
+      },
+      {
+        "text": "rules",
+        "start": 1.715,
+        "end": 2.092
+      },
+      {
+        "text": "automate",
+        "start": 2.105,
+        "end": 2.509
+      },
+      {
+        "text": "the",
+        "start": 2.522,
+        "end": 2.6
+      },
+      {
+        "text": "routine",
+        "start": 2.613,
+        "end": 3.16
+      },
+      {
+        "text": "and",
+        "start": 3.538,
+        "end": 3.642
+      },
+      {
+        "text": "webhooks",
+        "start": 3.655,
+        "end": 4.032
+      },
+      {
+        "text": "connect",
+        "start": 4.045,
+        "end": 4.384
+      },
+      {
+        "text": "the",
+        "start": 4.397,
+        "end": 4.488
+      },
+      {
+        "text": "rest",
+        "start": 4.501,
+        "end": 4.918
+      }
+    ]
+  },
+  {
+    "id": "3.9",
+    "text": "It installs as an app on your phone, in dark or light.",
+    "words": [
+      {
+        "text": "It",
+        "start": 0.1,
+        "end": 0.282
+      },
+      {
+        "text": "installs",
+        "start": 0.295,
+        "end": 0.816
+      },
+      {
+        "text": "as",
+        "start": 0.829,
+        "end": 0.933
+      },
+      {
+        "text": "an",
+        "start": 0.946,
+        "end": 1.077
+      },
+      {
+        "text": "app",
+        "start": 1.09,
+        "end": 1.324
+      },
+      {
+        "text": "on",
+        "start": 1.337,
+        "end": 1.428
+      },
+      {
+        "text": "your",
+        "start": 1.441,
+        "end": 1.545
+      },
+      {
+        "text": "phone",
+        "start": 1.558,
+        "end": 1.949
+      },
+      {
+        "text": "in",
+        "start": 2.222,
+        "end": 2.34
+      },
+      {
+        "text": "dark",
+        "start": 2.353,
+        "end": 2.717
+      },
+      {
+        "text": "or",
+        "start": 2.782,
+        "end": 2.86
+      },
+      {
+        "text": "light",
+        "start": 2.873,
+        "end": 3.238
+      }
+    ]
+  },
+  {
+    "id": "4",
+    "text": "Trust is built in. One organisation per Atlassian site. A hash-chained audit log, anchored outside the database. Personal data masked before analysis. And two hundred and one automated tests.",
+    "words": [
+      {
+        "text": "Trust",
+        "start": 0.1,
+        "end": 0.491
+      },
+      {
+        "text": "is",
+        "start": 0.504,
+        "end": 0.608
+      },
+      {
+        "text": "built",
+        "start": 0.621,
+        "end": 0.881
+      },
+      {
+        "text": "in",
+        "start": 0.894,
+        "end": 1.155
+      },
+      {
+        "text": "One",
+        "start": 1.534,
+        "end": 1.86
+      },
+      {
+        "text": "organisation",
+        "start": 1.873,
+        "end": 2.628
+      },
+      {
+        "text": "per",
+        "start": 2.641,
+        "end": 2.823
+      },
+      {
+        "text": "Atlassian",
+        "start": 2.836,
+        "end": 3.435
+      },
+      {
+        "text": "site",
+        "start": 3.448,
+        "end": 3.878
+      },
+      {
+        "text": "A",
+        "start": 4.256,
+        "end": 4.438
+      },
+      {
+        "text": "hash-chained",
+        "start": 4.451,
+        "end": 4.946
+      },
+      {
+        "text": "audit",
+        "start": 4.959,
+        "end": 5.258
+      },
+      {
+        "text": "log",
+        "start": 5.271,
+        "end": 5.623
+      },
+      {
+        "text": "anchored",
+        "start": 5.818,
+        "end": 6.144
+      },
+      {
+        "text": "outside",
+        "start": 6.17,
+        "end": 6.599
+      },
+      {
+        "text": "the",
+        "start": 6.612,
+        "end": 6.691
+      },
+      {
+        "text": "database",
+        "start": 6.704,
+        "end": 7.42
+      },
+      {
+        "text": "Personal",
+        "start": 7.797,
+        "end": 8.305
+      },
+      {
+        "text": "data",
+        "start": 8.318,
+        "end": 8.618
+      },
+      {
+        "text": "masked",
+        "start": 8.631,
+        "end": 8.982
+      },
+      {
+        "text": "before",
+        "start": 8.995,
+        "end": 9.308
+      },
+      {
+        "text": "analysis",
+        "start": 9.321,
+        "end": 10.063
+      },
+      {
+        "text": "And",
+        "start": 10.441,
+        "end": 10.649
+      },
+      {
+        "text": "two",
+        "start": 10.662,
+        "end": 10.844
+      },
+      {
+        "text": "hundred",
+        "start": 10.857,
+        "end": 11.17
+      },
+      {
+        "text": "and",
+        "start": 11.183,
+        "end": 11.339
+      },
+      {
+        "text": "one",
+        "start": 11.352,
+        "end": 11.521
+      },
+      {
+        "text": "automated",
+        "start": 11.534,
+        "end": 12.016
+      },
+      {
+        "text": "tests",
+        "start": 12.029,
+        "end": 12.524
+      }
+    ]
+  },
+  {
+    "id": "5",
+    "text": "Kairos. Install it from the Devpost page, and read the code on GitHub.",
+    "words": [
+      {
+        "text": "Kairos",
+        "start": 0.1,
+        "end": 0.816
+      },
+      {
+        "text": "Install",
+        "start": 1.196,
+        "end": 1.743
+      },
+      {
+        "text": "it",
+        "start": 1.756,
+        "end": 1.834
+      },
+      {
+        "text": "from",
+        "start": 1.847,
+        "end": 1.99
+      },
+      {
+        "text": "the",
+        "start": 2.003,
+        "end": 2.094
+      },
+      {
+        "text": "Devpost",
+        "start": 2.107,
+        "end": 2.576
+      },
+      {
+        "text": "page",
+        "start": 2.589,
+        "end": 2.98
+      },
+      {
+        "text": "and",
+        "start": 3.253,
+        "end": 3.357
+      },
+      {
+        "text": "read",
+        "start": 3.37,
+        "end": 3.605
+      },
+      {
+        "text": "the",
+        "start": 3.618,
+        "end": 3.696
+      },
+      {
+        "text": "code",
+        "start": 3.709,
+        "end": 4.021
+      },
+      {
+        "text": "on",
+        "start": 4.034,
+        "end": 4.165
+      },
+      {
+        "text": "GitHub",
+        "start": 4.178,
+        "end": 4.555
+      }
+    ]
+  }
+]

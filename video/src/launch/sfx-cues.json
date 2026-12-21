@@ -1,0 +1,562 @@
+[
+  {
+    "frame": 10,
+    "sound": "whoosh-soft",
+    "gain": 0.38,
+    "rate": 0.98,
+    "pan": 0.15
+  },
+  {
+    "frame": 62,
+    "sound": "whoosh-soft",
+    "gain": 0.38,
+    "rate": 0.99,
+    "pan": 0
+  },
+  {
+    "frame": 134,
+    "sound": "whoosh-soft",
+    "gain": 0.38,
+    "rate": 1.01,
+    "pan": 0
+  },
+  {
+    "frame": 210,
+    "sound": "swell",
+    "gain": 0.62,
+    "rate": 1,
+    "pan": 0
+  },
+  {
+    "frame": 220,
+    "sound": "whoosh-soft",
+    "gain": 0.38,
+    "rate": 0.99,
+    "pan": -0.15
+  },
+  {
+    "frame": 600,
+    "sound": "swell",
+    "gain": 0.62,
+    "rate": 1,
+    "pan": 0
+  },
+  {
+    "frame": 610,
+    "sound": "whoosh-soft",
+    "gain": 0.38,
+    "rate": 1,
+    "pan": 0.15
+  },
+  {
+    "frame": 640,
+    "sound": "alert",
+    "gain": 0.58,
+    "rate": 1.01,
+    "pan": 0
+  },
+  {
+    "frame": 842,
+    "sound": "swell",
+    "gain": 0.62,
+    "rate": 1,
+    "pan": 0
+  },
+  {
+    "frame": 842,
+    "sound": "riser",
+    "gain": 0.7,
+    "rate": 1,
+    "pan": 0
+  },
+  {
+    "frame": 842,
+    "sound": "hit-low",
+    "gain": 0.82,
+    "rate": 1,
+    "pan": 0
+  },
+  {
+    "frame": 845,
+    "sound": "shimmer",
+    "gain": 0.65,
+    "rate": 1,
+    "pan": 0.12
+  },
+  {
+    "frame": 852,
+    "sound": "whoosh-soft",
+    "gain": 0.38,
+    "rate": 1.01,
+    "pan": -0.15
+  },
+  {
+    "frame": 1022,
+    "sound": "swell",
+    "gain": 0.62,
+    "rate": 1,
+    "pan": 0
+  },
+  {
+    "frame": 1032,
+    "sound": "whoosh-soft",
+    "gain": 0.38,
+    "rate": 0.98,
+    "pan": 0.15
+  },
+  {
+    "frame": 1122,
+    "sound": "pop",
+    "gain": 0.5,
+    "rate": 1,
+    "pan": 0
+  },
+  {
+    "frame": 1252,
+    "sound": "pop",
+    "gain": 0.5,
+    "rate": 1,
+    "pan": 0
+  },
+  {
+    "frame": 1382,
+    "sound": "swell",
+    "gain": 0.62,
+    "rate": 1,
+    "pan": 0
+  },
+  {
+    "frame": 1392,
+    "sound": "whoosh-soft",
+    "gain": 0.38,
+    "rate": 0.99,
+    "pan": -0.15
+  },
+  {
+    "frame": 1522,
+    "sound": "pop",
+    "gain": 0.5,
+    "rate": 1.02,
+    "pan": 0
+  },
+  {
+    "frame": 1632,
+    "sound": "pop",
+    "gain": 0.5,
+    "rate": 1.02,
+    "pan": 0
+  },
+  {
+    "frame": 1742,
+    "sound": "pop",
+    "gain": 0.5,
+    "rate": 1.02,
+    "pan": 0
+  },
+  {
+    "frame": 1852,
+    "sound": "pop",
+    "gain": 0.5,
+    "rate": 1.02,
+    "pan": 0
+  },
+  {
+    "frame": 1982,
+    "sound": "swell",
+    "gain": 0.62,
+    "rate": 1,
+    "pan": 0
+  },
+  {
+    "frame": 1992,
+    "sound": "whoosh-soft",
+    "gain": 0.38,
+    "rate": 1,
+    "pan": 0.15
+  },
+  {
+    "frame": 2082,
+    "sound": "pop",
+    "gain": 0.5,
+    "rate": 0.98,
+    "pan": 0
+  },
+  {
+    "frame": 2282,
+    "sound": "swell",
+    "gain": 0.62,
+    "rate": 1,
+    "pan": 0
+  },
+  {
+    "frame": 2292,
+    "sound": "whoosh-soft",
+    "gain": 0.38,
+    "rate": 1.01,
+    "pan": -0.15
+  },
+  {
+    "frame": 2382,
+    "sound": "pop",
+    "gain": 0.5,
+    "rate": 1,
+    "pan": 0
+  },
+  {
+    "frame": 2642,
+    "sound": "swell",
+    "gain": 0.62,
+    "rate": 1,
+    "pan": 0
+  },
+  {
+    "frame": 2652,
+    "sound": "whoosh-soft",
+    "gain": 0.38,
+    "rate": 0.98,
+    "pan": 0.15
+  },
+  {
+    "frame": 2742,
+    "sound": "pop",
+    "gain": 0.5,
+    "rate": 1.02,
+    "pan": 0
+  },
+  {
+    "frame": 2942,
+    "sound": "swell",
+    "gain": 0.62,
+    "rate": 1,
+    "pan": 0
+  },
+  {
+    "frame": 2952,
+    "sound": "whoosh-soft",
+    "gain": 0.38,
+    "rate": 0.99,
+    "pan": -0.15
+  },
+  {
+    "frame": 3052,
+    "sound": "pop",
+    "gain": 0.5,
+    "rate": 0.98,
+    "pan": 0
+  },
+  {
+    "frame": 3232,
+    "sound": "pop",
+    "gain": 0.5,
+    "rate": 0.98,
+    "pan": 0
+  },
+  {
+    "frame": 3412,
+    "sound": "pop",
+    "gain": 0.5,
+    "rate": 0.98,
+    "pan": 0
+  },
+  {
+    "frame": 3592,
+    "sound": "pop",
+    "gain": 0.5,
+    "rate": 0.98,
+    "pan": 0
+  },
+  {
+    "frame": 3842,
+    "sound": "swell",
+    "gain": 0.62,
+    "rate": 1,
+    "pan": 0
+  },
+  {
+    "frame": 3852,
+    "sound": "whoosh-soft",
+    "gain": 0.38,
+    "rate": 1,
+    "pan": 0.15
+  },
+  {
+    "frame": 3942,
+    "sound": "pop",
+    "gain": 0.5,
+    "rate": 1,
+    "pan": 0
+  },
+  {
+    "frame": 4142,
+    "sound": "swell",
+    "gain": 0.62,
+    "rate": 1,
+    "pan": 0
+  },
+  {
+    "frame": 4152,
+    "sound": "whoosh-soft",
+    "gain": 0.38,
+    "rate": 1.01,
+    "pan": -0.15
+  },
+  {
+    "frame": 4922,
+    "sound": "swell",
+    "gain": 0.62,
+    "rate": 1,
+    "pan": 0
+  },
+  {
+    "frame": 4932,
+    "sound": "whoosh-soft",
+    "gain": 0.38,
+    "rate": 0.98,
+    "pan": 0.15
+  },
+  {
+    "frame": 5222,
+    "sound": "swell",
+    "gain": 0.62,
+    "rate": 1,
+    "pan": 0
+  },
+  {
+    "frame": 5232,
+    "sound": "whoosh-soft",
+    "gain": 0.38,
+    "rate": 0.99,
+    "pan": -0.15
+  },
+  {
+    "frame": 5390,
+    "sound": "click",
+    "gain": 0.45,
+    "rate": 0.97,
+    "pan": 0
+  },
+  {
+    "frame": 5462,
+    "sound": "swell",
+    "gain": 0.62,
+    "rate": 1,
+    "pan": 0
+  },
+  {
+    "frame": 5472,
+    "sound": "whoosh-soft",
+    "gain": 0.38,
+    "rate": 1,
+    "pan": 0.15
+  },
+  {
+    "frame": 5642,
+    "sound": "swell",
+    "gain": 0.62,
+    "rate": 1,
+    "pan": 0
+  },
+  {
+    "frame": 5652,
+    "sound": "whoosh-soft",
+    "gain": 0.38,
+    "rate": 1.01,
+    "pan": -0.15
+  },
+  {
+    "frame": 5783,
+    "sound": "click",
+    "gain": 0.45,
+    "rate": 0.97,
+    "pan": 0
+  },
+  {
+    "frame": 5942,
+    "sound": "swell",
+    "gain": 0.62,
+    "rate": 1,
+    "pan": 0
+  },
+  {
+    "frame": 5952,
+    "sound": "whoosh-soft",
+    "gain": 0.38,
+    "rate": 0.98,
+    "pan": 0.15
+  },
+  {
+    "frame": 6015,
+    "sound": "click",
+    "gain": 0.45,
+    "rate": 1.01,
+    "pan": 0
+  },
+  {
+    "frame": 6181,
+    "sound": "click",
+    "gain": 0.45,
+    "rate": 1.02,
+    "pan": 0
+  },
+  {
+    "frame": 6302,
+    "sound": "swell",
+    "gain": 0.62,
+    "rate": 1,
+    "pan": 0
+  },
+  {
+    "frame": 6312,
+    "sound": "whoosh-soft",
+    "gain": 0.38,
+    "rate": 0.99,
+    "pan": -0.15
+  },
+  {
+    "frame": 6482,
+    "sound": "swell",
+    "gain": 0.62,
+    "rate": 1,
+    "pan": 0
+  },
+  {
+    "frame": 6492,
+    "sound": "whoosh-soft",
+    "gain": 0.38,
+    "rate": 1,
+    "pan": 0.15
+  },
+  {
+    "frame": 6493,
+    "sound": "click",
+    "gain": 0.45,
+    "rate": 0.99,
+    "pan": 0
+  },
+  {
+    "frame": 6662,
+    "sound": "swell",
+    "gain": 0.62,
+    "rate": 1,
+    "pan": 0
+  },
+  {
+    "frame": 6672,
+    "sound": "whoosh-soft",
+    "gain": 0.38,
+    "rate": 1.01,
+    "pan": -0.15
+  },
+  {
+    "frame": 6755,
+    "sound": "click",
+    "gain": 0.45,
+    "rate": 0.99,
+    "pan": 0
+  },
+  {
+    "frame": 6842,
+    "sound": "swell",
+    "gain": 0.62,
+    "rate": 1,
+    "pan": 0
+  },
+  {
+    "frame": 6852,
+    "sound": "whoosh-soft",
+    "gain": 0.38,
+    "rate": 0.98,
+    "pan": 0.15
+  },
+  {
+    "frame": 6914,
+    "sound": "click",
+    "gain": 0.45,
+    "rate": 1.03,
+    "pan": 0
+  },
+  {
+    "frame": 6962,
+    "sound": "swell",
+    "gain": 0.62,
+    "rate": 1,
+    "pan": 0
+  },
+  {
+    "frame": 6972,
+    "sound": "whoosh-soft",
+    "gain": 0.38,
+    "rate": 0.99,
+    "pan": -0.15
+  },
+  {
+    "frame": 7002,
+    "sound": "alert",
+    "gain": 0.58,
+    "rate": 1.01,
+    "pan": 0
+  },
+  {
+    "frame": 7066,
+    "sound": "click",
+    "gain": 0.45,
+    "rate": 1.01,
+    "pan": 0
+  },
+  {
+    "frame": 7073,
+    "sound": "click",
+    "gain": 0.45,
+    "rate": 1,
+    "pan": 0
+  },
+  {
+    "frame": 7254,
+    "sound": "click",
+    "gain": 0.45,
+    "rate": 1.02,
+    "pan": 0
+  },
+  {
+    "frame": 7586,
+    "sound": "confirm",
+    "gain": 0.6,
+    "rate": 1.01,
+    "pan": 0
+  },
+  {
+    "frame": 7697,
+    "sound": "riser",
+    "gain": 0.7,
+    "rate": 1,
+    "pan": 0
+  },
+  {
+    "frame": 7742,
+    "sound": "swell",
+    "gain": 0.62,
+    "rate": 1,
+    "pan": 0
+  },
+  {
+    "frame": 7742,
+    "sound": "hit-low",
+    "gain": 0.82,
+    "rate": 1,
+    "pan": 0
+  },
+  {
+    "frame": 7745,
+    "sound": "shimmer",
+    "gain": 0.65,
+    "rate": 1,
+    "pan": 0.12
+  },
+  {
+    "frame": 7752,
+    "sound": "whoosh-soft",
+    "gain": 0.38,
+    "rate": 1,
+    "pan": 0.15
+  }
+]

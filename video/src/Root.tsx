@@ -5,6 +5,8 @@ import { SCENE_COMPONENTS } from "./scenes";
 import { FPS, H, SCENES, TOTAL, W } from "./theme";
 import { KairosAtlassian } from "./atl/Video";
 import { TOTAL as ATL_TOTAL } from "./atl/theme";
+import { KairosLaunch } from "./launch/Launch";
+import { TOTAL_FRAMES as LAUNCH_TOTAL } from "./launch/scenes";
 
 // Fonts are bundled locally (no network at render time).
 const useFonts = () => {
@@ -40,5 +42,6 @@ export const RemotionRoot: React.FC = () => (
   <>
     <Composition id="Kairos" component={Kairos} durationInFrames={TOTAL} fps={FPS} width={W} height={H} />
     <Composition id="KairosAtlassian" component={KairosAtlassian} durationInFrames={ATL_TOTAL} fps={FPS} width={W} height={H} />
+    <Composition id="KairosLaunch" component={KairosLaunch} durationInFrames={LAUNCH_TOTAL} fps={30} width={1920} height={1080} />
   </>
 );

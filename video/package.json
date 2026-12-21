@@ -7,9 +7,10 @@
   "private": true,
   "dependencies": {
     "@remotion/cli": "4.0.535",
-    "@remotion/google-fonts": "^4.0.535",
-    "@remotion/motion-blur": "^4.0.535",
-    "@remotion/transitions": "^4.0.535",
+    "@remotion/google-fonts": "4.0.535",
+    "@remotion/motion-blur": "4.0.535",
+    "@remotion/transitions": "4.0.535",
+    "@xterm/xterm": "5.5.0",
     "react": "19.2.3",
     "react-dom": "19.2.3",
     "remotion": "4.0.535"
@@ -27,6 +28,14 @@
     "dev": "remotion studio",
     "build": "remotion bundle",
     "upgrade": "remotion upgrade",
-    "lint": "eslint src && tsc"
+    "lint": "eslint src/launch src/Root.tsx && tsc",
+    "record:web": "node scripts/record-web.mjs",
+    "record:terminal": "node scripts/record-terminal.mjs",
+    "split:live": "node scripts/split-live.mjs",
+    "voiceover:launch": "python scripts/voiceover-launch.py",
+    "sound:launch": "python scripts/make-sound.py",
+    "check:coverage": "node scripts/check-coverage.mjs",
+    "gen:cues": "node scripts/gen-cues.mjs",
+    "render:preview": "npm run check:coverage && npm run gen:cues && remotion render src/index.ts KairosLaunch out/preview.mp4 --scale=0.5 --codec=h264 --crf=16 --pixel-format=yuv420p --concurrency=4"
   }
 }
